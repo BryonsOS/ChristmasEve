@@ -1,0 +1,2618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script id="hatch-space-target">
+      (() => {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const root = document.documentElement;
+        const target = params.get("hatch_target");
+        if (target === "tv" || target === "charm") root.dataset.hatchTarget = target;
+        const widget = params.get("hatch_view") === "widget";
+        root.dataset.hatchView = widget ? "widget" : "app";
+        if (widget) {
+          root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+          root.dataset.hatchInstance = params.get("hatch_instance") || "";
+          const sizes = ["small", "medium", "large", "watch", "watch_round"];
+          root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+          const style = document.createElement("style");
+          style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+          document.head.prepend(style);
+        }
+      })();
+    </script>
+    <link rel="icon" href="data:," />
+    <title>Christmas Eve Party Wheel — TV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:ital,wght@0,400;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet" />
+    <script src="vendor/supabase.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <script src="vendor/nacl.min.js"></script>
+    <script src="net.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef4ec;
+        --bg-deep: #dcead9;
+        --panel: #ffffff;
+        --panel-edge: #c9dcc4;
+        --ink: #17301f;
+        --ink-soft: #4a6350;
+        --red: #b3272d;
+        --red-bright: #d43a41;
+        --green: #1e6b3c;
+        --green-bright: #2c9455;
+        --gold: #c9920e;
+        --gold-bright: #f2b824;
+        --cream: #fff8e7;
+        --shadow: 0 10px 30px rgba(23, 48, 31, .18);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1f14;
+          --bg-deep: #07160d;
+          --panel: #14301f;
+          --panel-edge: #26503a;
+          --ink: #f3ecd9;
+          --ink-soft: #b9cdb4;
+          --red: #e05257;
+          --red-bright: #ef6a6a;
+          --green: #3fae6a;
+          --green-bright: #57c984;
+          --gold: #e8b93c;
+          --gold-bright: #ffd75e;
+          --cream: #fff8e7;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+      /* The TV is a dark room by default: always use the deep festive palette there. */
+      html[data-hatch-target="tv"] {
+        --bg: #0b1f14;
+        --bg-deep: #07160d;
+        --panel: #14301f;
+        --panel-edge: #26503a;
+        --ink: #f3ecd9;
+        --ink-soft: #b9cdb4;
+        --red: #e05257;
+        --red-bright: #ef6a6a;
+        --green: #3fae6a;
+        --green-bright: #57c984;
+        --gold: #e8b93c;
+        --gold-bright: #ffd75e;
+        --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; padding: 0; }
+      html { overflow-x: clip; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: radial-gradient(1200px 700px at 50% -10%, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        overflow-x: hidden;
+      }
+      h1, h2, h3 { font-family: "Mountains of Christmas", "Nunito", cursive; margin: 0; letter-spacing: .01em; }
+      p { margin: 0; }
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+        background: none;
+        color: inherit;
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+      }
+      button:focus-visible, a:focus-visible {
+        outline: 4px solid var(--gold-bright);
+        outline-offset: 3px;
+        border-radius: 10px;
+      }
+      html[data-hatch-target="tv"] button:focus-visible {
+        outline-width: 5px;
+        outline-offset: 4px;
+      }
+      :focus:not(:focus-visible) { outline: none; }
+
+      /* ---------- falling snow ---------- */
+      .snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+      .snow span {
+        position: absolute; top: -4vh; border-radius: 50%;
+        background: #fff; opacity: .75;
+        animation: snowfall linear infinite;
+      }
+      @media (prefers-color-scheme: light) { .snow span { background: #bcd6c0; opacity: .8; } }
+      html[data-hatch-target="tv"] .snow span { background: #fff; opacity: .75; }
+      @keyframes snowfall {
+        to { transform: translate3d(3vw, 108vh, 0) rotate(200deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .snow { display: none; }
+        * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+
+      /* ---------- screens ---------- */
+      .screen { display: none; position: relative; z-index: 1; flex-direction: column; min-height: 100dvh; }
+      .screen.active { display: flex; }
+      html[data-hatch-target="tv"] .screen { height: 100vh; min-height: 0; overflow: hidden; padding: 28px 48px; }
+      html[data-hatch-target="tv"] body { overflow: hidden; }
+
+      /* ---------- top bar / scoreboard ---------- */
+      .undo-btn { background: #fff3c4; color: #5a3b00; border-color: #e0b83c; font-weight: 700; }
+      .undo-btn[hidden] { display: none; }
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+        padding: .6rem 1rem;
+      }
+      .scores { display: flex; gap: .6rem; flex-wrap: wrap; }
+      .score-chip {
+        display: flex; align-items: center; gap: .45rem;
+        background: var(--panel); border: 2px solid var(--panel-edge);
+        border-radius: 999px; padding: .25rem .35rem .25rem .8rem;
+        box-shadow: var(--shadow);
+      }
+      .score-chip .dot { width: .8rem; height: .8rem; border-radius: 50%; flex: none; }
+      .score-chip.santa .dot { background: var(--red-bright); }
+      .score-chip.grinch .dot { background: var(--green-bright); }
+      .score-chip .team-name { font-weight: 900; font-size: .95rem; white-space: nowrap; }
+      .score-chip .team-score { font-weight: 900; font-size: 1.25rem; min-width: 1.6ch; text-align: center; font-variant-numeric: tabular-nums; }
+      .score-chip .score-target { font-weight: 800; font-size: .85rem; color: var(--ink-soft); white-space: nowrap; }
+      .score-chip .adj {
+        width: 2.25rem; height: 2.25rem; min-height: 2.25rem; min-width: 2.25rem;
+        border-radius: 50%; font-size: 1.15rem; font-weight: 900; line-height: 1;
+        background: var(--bg-deep); color: var(--ink);
+        display: grid; place-items: center;
+      }
+      .icon-btn {
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px;
+        padding: 0 .9rem; font-weight: 900; font-size: .9rem; box-shadow: var(--shadow);
+        display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap;
+      }
+
+      /* ---------- home layout ---------- */
+      .home-main {
+        flex: 1; display: flex; align-items: center; justify-content: center;
+        gap: 2rem; padding: .5rem 1.25rem 1.25rem; width: 100%; max-width: 1200px; margin: 0 auto;
+      }
+      .wheel-col { display: flex; flex-direction: column; align-items: center; gap: .55rem; }
+      .wheel-wrap { position: relative; width: min(78vw, 430px); aspect-ratio: 1; }
+      html[data-hatch-target="tv"] .wheel-wrap { width: 336px; }
+      html[data-hatch-target="tv"] .result-line { font-size: 1.05rem; max-width: 340px; }
+      .wheel-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 14px 24px rgba(0,0,0,.35)); }
+      /* No transform-origin on .wheel-rotor, ever: the rotor is rotated with
+         the SVG transform attribute rotate(angle, 200, 200), which names its
+         own pivot. A CSS transform-origin here gets applied ON TOP of that
+         pivot in modern browsers, shoving the whole disc off its hub — the
+         wheel orbited instead of spinning in place, and ended a spin thrown
+         off-screen. The attribute alone pivots exactly on the center. */
+      .pointer {
+        position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+        width: 0; height: 0; z-index: 3;
+        border-left: 17px solid transparent; border-right: 17px solid transparent;
+        border-top: 30px solid var(--gold-bright);
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.4));
+      }
+      .hub-btn {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 104px; height: 104px; border-radius: 50%; z-index: 2;
+        background: radial-gradient(circle at 35% 30%, var(--red-bright), var(--red) 70%);
+        color: #fff; font-family: "Mountains of Christmas", cursive; font-size: 1.9rem;
+        border: 5px solid var(--gold-bright);
+        box-shadow: 0 6px 18px rgba(0,0,0,.4), inset 0 -6px 12px rgba(0,0,0,.25);
+        letter-spacing: .03em;
+      }
+      .hub-btn:disabled { opacity: .75; cursor: wait; }
+      .result-line {
+        font-size: 1.15rem; font-weight: 800; color: var(--ink-soft);
+        min-height: 1.6em; text-align: center;
+      }
+      .result-line strong { color: var(--ink); }
+
+      .side-panel { width: 320px; max-width: 92vw; display: flex; flex-direction: column; gap: .8rem; }
+      .upnext {
+        background: var(--panel); border: 2px solid var(--gold); border-radius: var(--radius);
+        padding: .8rem 1rem; box-shadow: var(--shadow); text-align: center;
+      }
+      .upnext .up-label { font-size: .8rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+      .upnext .up-name { font-family: "Mountains of Christmas", cursive; font-size: 1.9rem; line-height: 1.1; margin: .15rem 0 .5rem; }
+      .upnext .up-desc { font-size: .92rem; color: var(--ink-soft); font-weight: 700; margin-bottom: .6rem; }
+      .side-panel h2 { font-size: 1.45rem; text-align: center; }
+      .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+      .game-pick {
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 14px;
+        font-weight: 900; font-size: .92rem; padding: .45rem .4rem; box-shadow: var(--shadow);
+        display: flex; align-items: center; gap: .45rem; text-align: left;
+      }
+      .game-pick .swatch { width: .85rem; height: .85rem; border-radius: 4px; flex: none; }
+      .cast-tip { font-size: .85rem; color: var(--ink-soft); font-weight: 700; text-align: center; }
+
+      /* ---------- buttons ---------- */
+      .btn {
+        border-radius: 999px; font-weight: 900; font-size: 1.05rem;
+        padding: .55rem 1.4rem; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        box-shadow: var(--shadow); transition: transform .08s ease;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn-red { background: var(--red); color: #fff; }
+      .btn-green { background: var(--green); color: #fff; }
+      .btn-gold { background: var(--gold-bright); color: #3a2a00; }
+      .btn-ghost { background: var(--panel); color: var(--ink); border: 2px solid var(--panel-edge); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+      .btn-big { font-size: 1.35rem; padding: .8rem 2.2rem; }
+      html[data-hatch-target="tv"] .btn { font-size: 1.2rem; }
+
+      /* ---------- game screens ---------- */
+      .game-head {
+        display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem;
+      }
+      .game-head h2 { font-size: 2rem; flex: 1; text-align: center; }
+      html[data-hatch-target="tv"] .game-head h2 { font-size: 2.5rem; }
+      .back-btn { flex: none; }
+      .head-spacer { width: 7.5rem; flex: none; }
+      .game-body {
+        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 1rem; padding: .5rem 1.25rem; width: 100%; max-width: 1000px; margin: 0 auto;
+        min-height: 0; text-align: center;
+      }
+      .howto { font-size: 1.05rem; font-weight: 700; color: var(--ink-soft); max-width: 44ch; }
+      html[data-hatch-target="tv"] .howto { font-size: 1.15rem; }
+      .big-word {
+        font-family: "Mountains of Christmas", cursive;
+        font-size: clamp(2.6rem, 9vw, 4.6rem); line-height: 1.05;
+      }
+      html[data-hatch-target="tv"] .big-word { font-size: 4.4rem; }
+      .huge-time {
+        font-size: clamp(4rem, 16vw, 7.5rem); font-weight: 900; line-height: 1;
+        font-variant-numeric: tabular-nums; letter-spacing: .01em;
+      }
+      html[data-hatch-target="tv"] .huge-time { font-size: 7rem; }
+      .card {
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 1.1rem 1.4rem; width: 100%;
+      }
+      .btn-row { display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center; }
+      .status-line { font-weight: 800; color: var(--ink-soft); min-height: 1.5em; font-size: 1.05rem; }
+      .status-line.good { color: var(--green-bright); }
+      .status-line.bad { color: var(--red-bright); }
+
+      .award-bar {
+        display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap;
+        padding: .7rem 1rem calc(.7rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .award-bar .award-label { font-weight: 900; color: var(--ink-soft); }
+      .award-btn { border-radius: 999px; font-weight: 900; padding: .5rem 1.1rem; color: #fff; box-shadow: var(--shadow); }
+      .award-btn.santa { background: var(--red); }
+      .award-btn.grinch { background: var(--green); }
+
+      /* ---------- fast money (survey battle) ---------- */
+      .fm-scorebar { display: flex; gap: .6rem; align-items: center; justify-content: center; flex-wrap: wrap; width: 100%; }
+      .fm-total {
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px;
+        padding: .3rem 1rem; font-weight: 900; display: inline-flex; gap: .5rem; align-items: center;
+        box-shadow: var(--shadow); font-size: 1rem;
+      }
+      .fm-total.santa { color: var(--red-bright); }
+      .fm-total.grinch { color: var(--green-bright); }
+      .fm-total .fm-total-num { font-size: 1.45rem; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1; }
+      .fm-progress { font-weight: 900; color: var(--ink-soft); letter-spacing: .1em; text-transform: uppercase; font-size: .82rem; }
+      .fm-board { display: flex; flex-direction: column; gap: .4rem; width: 100%; max-width: 620px; }
+      .fm-row {
+        display: flex; align-items: center; gap: .7rem; text-align: left;
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 12px;
+        padding: .38rem .8rem; box-shadow: var(--shadow);
+      }
+      .fm-row .fm-rank {
+        width: 2rem; height: 2rem; border-radius: 50%; flex: none;
+        background: var(--gold-bright); color: #3a2a00; font-weight: 900;
+        display: grid; place-items: center; font-size: 1.05rem;
+      }
+      .fm-row .fm-answer { flex: 1; font-weight: 900; font-size: 1.05rem; }
+      .fm-row.covered .fm-answer { color: var(--ink-soft); letter-spacing: .3em; }
+      .fm-row .fm-pts { font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .fm-row .fm-who { font-size: .78rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+      .fm-row .fm-who.santa { color: var(--red-bright); }
+      .fm-row .fm-who.grinch { color: var(--green-bright); }
+      .fm-row.matched-santa { border-color: var(--red-bright); }
+      .fm-row.matched-grinch { border-color: var(--green-bright); }
+      .fm-row.matched-both { border-color: var(--gold-bright); }
+      .fm-scoring {
+        width: 100%; max-width: 700px; background: var(--panel); border: 2px solid var(--gold);
+        border-radius: var(--radius); box-shadow: var(--shadow); padding: .65rem .9rem .8rem;
+      }
+      .fm-scoring h3 { font-size: 1.45rem; margin-bottom: .5rem; }
+      .fm-scoring h3.santa { color: var(--red-bright); }
+      .fm-scoring h3.grinch { color: var(--green-bright); }
+      .fm-options { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; }
+      .fm-option {
+        border: 2px solid var(--panel-edge); background: var(--bg-deep); color: var(--ink);
+        border-radius: 999px; padding: .42rem .95rem; font-weight: 900; font-size: .98rem;
+        min-height: 2.6rem;
+      }
+      .fm-option .pts { color: var(--gold); font-variant-numeric: tabular-nums; }
+      .fm-option.no-match { border-style: dashed; }
+      html[data-hatch-target="tv"] .fm-row { padding: .28rem .8rem; }
+      html[data-hatch-target="tv"] .fm-row .fm-answer { font-size: 1.1rem; }
+      html[data-hatch-target="tv"] .fm-scoring h3 { font-size: 1.3rem; margin-bottom: .35rem; }
+      html[data-hatch-target="tv"] .game-body { gap: .5rem; }
+
+      /* ---------- reverse audio ---------- */
+      .rev-steps { display: flex; flex-direction: column; gap: .6rem; width: 100%; max-width: 680px; }
+      .rev-step {
+        display: flex; align-items: center; gap: .8rem; text-align: left;
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 14px;
+        padding: .6rem .9rem; box-shadow: var(--shadow);
+      }
+      .rev-step .step-num {
+        width: 2.2rem; height: 2.2rem; border-radius: 50%; flex: none;
+        background: var(--gold-bright); color: #3a2a00; font-weight: 900;
+        display: grid; place-items: center; font-size: 1.1rem;
+      }
+      .rev-step .step-text { flex: 1; font-weight: 800; font-size: 1rem; }
+      .rev-step .step-text small { display: block; color: var(--ink-soft); font-weight: 700; }
+      .rec-dot { width: .8rem; height: .8rem; border-radius: 50%; background: var(--red-bright); display: none; flex: none; }
+      .recording .rec-dot { display: block; animation: pulse 1s ease-in-out infinite; }
+      @keyframes pulse { 50% { opacity: .25; } }
+      .mini-btn {
+        border-radius: 999px; font-weight: 900; font-size: .95rem; padding: .4rem 1rem;
+        background: var(--bg-deep); color: var(--ink); border: 2px solid var(--panel-edge); white-space: nowrap;
+      }
+      .mini-btn.rec { background: var(--red); color: #fff; border-color: var(--red); }
+      .mini-btn:disabled { opacity: .4; }
+
+      /* ---------- timers & rings ---------- */
+      .ring-wrap { position: relative; width: 210px; height: 210px; }
+      html[data-hatch-target="tv"] .ring-wrap { width: 190px; height: 190px; }
+      .ring-wrap svg { transform: rotate(-90deg); }
+      .ring-bg { stroke: var(--panel-edge); }
+      .ring-fg { stroke: var(--gold-bright); transition: stroke .2s; }
+      .ring-num {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        font-size: 4.2rem; font-weight: 900; font-variant-numeric: tabular-nums;
+      }
+      /* stop-the-timer attempt cards: one per team, filled in as each stops */
+      .timer-attempts { display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 640px; }
+      .timer-card {
+        flex: 1 1 150px; max-width: 300px; background: var(--panel);
+        border: 3px solid var(--panel-edge); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: .55rem .8rem .65rem;
+      }
+      .timer-card.santa { border-top: 8px solid var(--red-bright); }
+      .timer-card.grinch { border-top: 8px solid var(--green-bright); }
+      .timer-card .timer-card-team { font-weight: 900; font-size: .95rem; letter-spacing: .06em; text-transform: uppercase; }
+      .timer-card.santa .timer-card-team { color: var(--red-bright); }
+      .timer-card.grinch .timer-card-team { color: var(--green-bright); }
+      .timer-card .timer-card-time { font-size: 2.1rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      .timer-card .timer-card-diff { font-weight: 800; color: var(--ink-soft); font-size: .95rem; min-height: 1.35em; }
+      .timer-card.winner { border-color: var(--gold-bright); background: var(--cream); }
+      .timer-card.winner .timer-card-time, .timer-card.winner .timer-card-diff { color: #3a2a00; }
+      html[data-hatch-target="tv"] #screen-timer .huge-time { font-size: 4.4rem; }
+      html[data-hatch-target="tv"] #screen-timer .big-word { font-size: 3rem; }
+      html[data-hatch-target="tv"] .timer-card { padding: .3rem .7rem .4rem; }
+      html[data-hatch-target="tv"] .timer-card .timer-card-time { font-size: 1.7rem; }
+      .bar-track { width: min(90vw, 560px); height: 20px; border-radius: 999px; background: var(--panel); border: 2px solid var(--panel-edge); overflow: hidden; }
+      .bar-fill { height: 100%; background: linear-gradient(90deg, var(--green-bright), var(--gold-bright)); width: 100%; }
+
+      .prompt-card { min-height: 7.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; }
+      .prompt-card .prompt-text { font-size: clamp(1.5rem, 5.5vw, 2.3rem); font-weight: 900; line-height: 1.2; }
+      html[data-hatch-target="tv"] .prompt-card .prompt-text { font-size: 2.2rem; }
+      .prompt-card .prompt-text.hidden-text { filter: blur(14px); user-select: none; }
+      /* ---------- pass the bomb ---------- */
+      .bomb-wrap { display: grid; place-items: center; }
+      .bomb-ball {
+        width: 168px; height: 168px; border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, var(--red-bright), var(--red) 72%);
+        border: 6px solid var(--gold-bright);
+        box-shadow: var(--shadow), inset 0 -10px 18px rgba(0,0,0,.25);
+        display: grid; place-items: center;
+        color: #fff; font-family: "Mountains of Christmas", cursive;
+        font-size: 2rem; letter-spacing: .04em; text-align: center; padding: 1rem;
+      }
+      html[data-hatch-target="tv"] .bomb-ball { width: 150px; height: 150px; font-size: 1.8rem; }
+      .bomb-ball.ticking { animation: bombpulse .9s ease-in-out infinite; }
+      .bomb-ball.danger { animation: bombshake .28s ease-in-out infinite; background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--red) 75%); }
+      .bomb-ball.blown { background: radial-gradient(circle at 35% 30%, #6b6b6b, #2e2e2e 75%); border-color: #9a9a9a; animation: none; }
+      @keyframes bombpulse { 50% { transform: scale(1.07); } }
+      @keyframes bombshake { 25% { transform: translateX(-4px) rotate(-2deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+      .lyric-line { font-size: clamp(1.4rem, 5vw, 2.1rem); font-weight: 900; line-height: 1.35; }
+      .lyric-blank { color: var(--gold); border-bottom: 4px dashed var(--gold); padding: 0 .3em; }
+      .lyric-answer { color: var(--green-bright); }
+
+      /* ---------- heads-up match ---------- */
+      .heads-up-note {
+        background: var(--panel); border: 2px solid var(--gold); border-radius: var(--radius);
+        padding: .65rem .9rem; box-shadow: var(--shadow); text-align: center;
+        font-weight: 800; font-size: .92rem; line-height: 1.45;
+      }
+      .heads-up-note strong { color: var(--gold); }
+      .match-bar {
+        margin: .45rem 1rem 0; background: var(--panel); border: 2px solid var(--gold);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: .55rem .85rem .65rem; display: flex; flex-direction: column; gap: .4rem;
+      }
+      .match-top {
+        display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap;
+      }
+      .match-label {
+        font-size: .72rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--gold);
+        white-space: nowrap;
+      }
+      .match-format-text { font-weight: 800; font-size: .88rem; color: var(--ink-soft); }
+      .match-versus { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; font-weight: 900; }
+      .match-team { display: inline-flex; align-items: center; gap: .45rem; font-size: 1rem; white-space: nowrap; }
+      .match-team.santa { color: var(--red-bright); }
+      .match-team.grinch { color: var(--green-bright); }
+      .match-vs { font-size: .8rem; letter-spacing: .1em; color: var(--ink-soft); }
+      .match-pips { display: inline-flex; gap: .28rem; }
+      .pip { width: .95rem; height: .95rem; border-radius: 50%; border: 2.5px solid currentColor; display: inline-block; opacity: .9; }
+      .match-team.santa .pip.filled { background: var(--red-bright); }
+      .match-team.grinch .pip.filled { background: var(--green-bright); }
+      .match-score-num { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+      .match-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+      .match-actions .btn { font-size: .92rem; padding: .42rem 1rem; min-height: 2.5rem; }
+      .match-status { font-weight: 800; color: var(--ink-soft); font-size: .95rem; min-height: 1.35em; }
+      .match-status.good { color: var(--green-bright); }
+      .match-winner-banner {
+        display: none; text-align: center; font-family: "Mountains of Christmas", cursive;
+        font-size: 1.7rem; line-height: 1.1; padding: .2rem 0;
+      }
+      .match-bar.over .match-winner-banner { display: block; }
+      .match-bar.over .match-win-btn { opacity: .45; }
+
+      /* ---------- duel winner / point award ---------- */
+      .win-banner {
+        margin: .55rem auto 0; width: min(94vw, 860px);
+        background: var(--panel); border: 3px solid var(--gold-bright); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: .6rem 1rem; text-align: center;
+      }
+      .win-banner .win-banner-title {
+        font-family: "Mountains of Christmas", cursive; font-size: 1.75rem; line-height: 1.1;
+      }
+      .win-banner .win-banner-title.santa { color: var(--red-bright); }
+      .win-banner .win-banner-title.grinch { color: var(--green-bright); }
+      .win-banner .win-banner-detail { font-weight: 800; color: var(--ink-soft); font-size: .98rem; margin-top: .15rem; }
+      .win-banner .win-banner-detail strong { color: var(--ink); }
+      .score-chip.just-scored { border-color: var(--gold-bright); animation: scorepop 0.9s ease-in-out 3; }
+      @keyframes scorepop { 50% { transform: scale(1.07); } }
+      .winner-body { gap: .85rem; }
+      .winner-badge {
+        font-size: .85rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase;
+        color: var(--gold); border: 2px solid var(--gold); border-radius: 999px; padding: .3rem 1rem;
+        background: var(--panel);
+      }
+      .winner-title { font-size: clamp(2.8rem, 9vw, 4.6rem); line-height: 1.02; text-align: center; }
+      .winner-title.santa { color: var(--red-bright); }
+      .winner-title.grinch { color: var(--green-bright); }
+      html[data-hatch-target="tv"] .winner-title { font-size: 4rem; }
+      .winner-detail { font-size: 1.15rem; font-weight: 800; color: var(--ink-soft); max-width: 52ch; }
+      .winner-detail strong { color: var(--ink); }
+      .winner-scoreboard {
+        display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center;
+        font-weight: 900; font-size: 1.2rem;
+      }
+      .winner-scoreboard .ws-chip {
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px;
+        padding: .4rem 1.1rem; box-shadow: var(--shadow); display: inline-flex; gap: .5rem; align-items: center;
+      }
+      .winner-scoreboard .ws-chip.winner-chip { border-color: var(--gold-bright); }
+      .winner-point-note {
+        font-weight: 900; font-size: 1.05rem;
+        background: var(--cream); color: #3a2a00; border-radius: 999px; padding: .45rem 1.2rem;
+      }
+      /* matchup setup */
+      .choice-group { width: 100%; max-width: 680px; text-align: center; }
+      .choice-group h3 { font-size: 1.5rem; margin-bottom: .45rem; }
+      .choice-row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+      .choice-btn {
+        border: 3px solid var(--panel-edge); background: var(--panel); border-radius: 16px;
+        padding: .65rem 1.1rem; font-weight: 900; font-size: 1.05rem; box-shadow: var(--shadow);
+        min-height: 3.4rem;
+      }
+      .choice-btn.selected { border-color: var(--gold-bright); background: var(--cream); color: #3a2a00; }
+      @media (prefers-color-scheme: dark) { .choice-btn.selected { color: #3a2a00; } }
+      html[data-hatch-target="tv"] .choice-btn.selected { color: #3a2a00; }
+      .choice-btn.selected.santa-pick { border-color: var(--red-bright); }
+      .choice-btn.selected.grinch-pick { border-color: var(--green-bright); }
+      .matchup-summary { font-size: 1.05rem; font-weight: 800; color: var(--ink-soft); max-width: 52ch; }
+      .matchup-summary strong { color: var(--ink); }
+      html[data-hatch-target="tv"] .screen { padding: 20px 48px; }
+      html[data-hatch-target="tv"] .topbar { padding: .2rem 0; }
+      html[data-hatch-target="tv"] .home-main { gap: 1rem; padding-bottom: .2rem; }
+      html[data-hatch-target="tv"] .wheel-wrap { width: 278px; }
+      html[data-hatch-target="tv"] .result-line { font-size: .95rem; }
+      html[data-hatch-target="tv"] .side-panel { gap: .4rem; }
+      html[data-hatch-target="tv"] .heads-up-note { padding: .4rem .65rem; font-size: .78rem; line-height: 1.3; }
+      html[data-hatch-target="tv"] .side-panel h2 { font-size: 1.2rem; }
+      html[data-hatch-target="tv"] .game-grid { gap: .35rem; }
+      html[data-hatch-target="tv"] .game-pick { padding: .2rem .4rem; font-size: .85rem; min-height: 2.1rem; }
+      html[data-hatch-target="tv"] .cast-tip { display: none; }
+      html[data-hatch-target="tv"] .match-bar { margin-left: 0; margin-right: 0; padding: .35rem .7rem .45rem; gap: .2rem; }
+      html[data-hatch-target="tv"] .match-actions .btn { font-size: 1rem; }
+      html[data-hatch-target="tv"] .match-status { font-size: .85rem; min-height: 1.2em; }
+      html[data-hatch-target="tv"] .match-winner-banner { font-size: 1.35rem; }
+      html[data-hatch-target="tv"] .win-banner { margin-top: .3rem; padding: .35rem .8rem; }
+      html[data-hatch-target="tv"] .win-banner .win-banner-title { font-size: 1.35rem; }
+      html[data-hatch-target="tv"] .win-banner .win-banner-detail { font-size: .85rem; margin-top: 0; }
+      html[data-hatch-target="tv"] .winner-body { gap: .5rem; }
+      html[data-hatch-target="tv"] .winner-detail { font-size: 1rem; }
+      html[data-hatch-target="tv"] .howto { font-size: 1rem; }
+      html[data-hatch-target="tv"] .game-body { gap: .55rem; padding-top: .2rem; padding-bottom: .2rem; }
+      html[data-hatch-target="tv"] #screen-reverse .big-word { font-size: 3.2rem; }
+      html[data-hatch-target="tv"] #screen-reverse .rev-step { padding: .3rem .8rem; }
+      html[data-hatch-target="tv"] #screen-reverse .rev-steps { gap: .35rem; }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 760px) {
+        .topbar { flex-wrap: wrap; }
+        .scores { flex-wrap: wrap; gap: .4rem; }
+        .score-chip { padding-left: .55rem; gap: .3rem; }
+        .score-chip .team-name { font-size: .85rem; }
+        .score-chip .adj { width: 2rem; height: 2rem; min-height: 2rem; min-width: 2rem; }
+        .home-main { flex-direction: column; gap: 1rem; padding-top: .25rem; }
+        .side-panel { width: 100%; }
+        .game-head h2 { font-size: 1.6rem; }
+        .head-spacer { display: none; }
+        .rev-step { flex-wrap: wrap; }
+        #screen-timer .game-body { gap: .65rem; }
+        #screen-timer .huge-time { font-size: 3.6rem; }
+        #screen-timer .big-word { font-size: 2.4rem; }
+        .timer-card .timer-card-time { font-size: 1.7rem; }
+      }
+      html[data-hatch-target="tv"] .home-main { flex-direction: row; }
+
+      /* ---------- multiplayer: lobby, join badge, phone signals ---------- */
+      .lobby {
+        position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+        background: rgba(4, 14, 8, .78); backdrop-filter: blur(4px); padding: 1rem;
+      }
+      .lobby-card {
+        background: var(--panel); border: 3px solid var(--gold-bright); border-radius: 24px;
+        box-shadow: var(--shadow); padding: 1.2rem 1.6rem 1.3rem; width: min(980px, 96vw);
+        max-height: 96vh; overflow: auto; text-align: center;
+        display: flex; flex-direction: column; gap: .8rem;
+      }
+      .lobby-card h2 { font-size: 2.6rem; line-height: 1; }
+      .lobby-grid { display: flex; gap: 1.6rem; align-items: center; justify-content: center; flex-wrap: wrap; }
+      .lobby-qr { background: #fff; border-radius: 16px; padding: 10px; width: 250px; height: 250px; flex: none; }
+      .lobby-qr svg, .badge-qr svg { width: 100%; height: 100%; display: block; }
+      .lobby-join { display: flex; flex-direction: column; gap: .35rem; min-width: 260px; flex: 1; }
+      .lobby-step { font-weight: 800; color: var(--ink-soft); font-size: 1.1rem; }
+      .lobby-url { font-weight: 900; font-size: 1.35rem; color: var(--ink); word-break: break-all; }
+      .room-code {
+        font-weight: 900; font-size: 4.6rem; letter-spacing: .22em; line-height: 1.05;
+        color: var(--gold-bright); font-variant-numeric: tabular-nums; padding-left: .22em;
+      }
+      .lobby-teams { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; text-align: left; }
+      .lobby-team { border: 2px solid var(--panel-edge); border-radius: 16px; padding: .55rem .8rem; min-height: 5.2rem; background: var(--bg-deep); }
+      .lobby-team h3 { font-size: 1.5rem; margin-bottom: .3rem; }
+      .lobby-team.santa h3 { color: var(--red-bright); }
+      .lobby-team.grinch h3 { color: var(--green-bright); }
+      .lobby-names { display: flex; flex-wrap: wrap; gap: .35rem; }
+      .lobby-name { background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px; padding: .15rem .7rem; font-weight: 800; font-size: .95rem; }
+      .lobby-empty { color: var(--ink-soft); font-weight: 700; font-size: .92rem; }
+      .lobby-foot { font-weight: 700; color: var(--ink-soft); font-size: .9rem; }
+      .lobby-foot strong { color: var(--ink); letter-spacing: .1em; }
+      .net-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: var(--gold-bright); vertical-align: middle; margin-right: .3rem; }
+      .net-dot.live { background: var(--green-bright); }
+      .net-dot.offline { background: var(--red-bright); }
+      .join-badge {
+        position: fixed; right: 14px; bottom: 14px; z-index: 40;
+        display: flex; align-items: center; gap: .6rem;
+        background: var(--panel); border: 2px solid var(--gold); border-radius: 16px;
+        box-shadow: var(--shadow); padding: .4rem .7rem .4rem .4rem;
+      }
+      .badge-qr { width: 86px; height: 86px; background: #fff; border-radius: 10px; padding: 5px; flex: none; }
+      .badge-text { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
+      .badge-label { font-size: .7rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+      .badge-code { font-size: 1.9rem; font-weight: 900; letter-spacing: .14em; }
+      .badge-count { font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
+      @media (max-width: 760px) { .join-badge { display: none; } .lobby-teams { grid-template-columns: 1fr; } .room-code { font-size: 3.4rem; } }
+      .phone-signal {
+        font-weight: 900; font-size: 1.05rem; border-radius: 999px; padding: .35rem 1.1rem;
+        background: var(--bg-deep); border: 2px solid var(--panel-edge);
+      }
+      .phone-signal .ok { color: var(--green-bright); }
+      .phone-signal .wait { color: var(--ink-soft); }
+      .lyric-buzz { font-weight: 900; font-size: 1.5rem; color: #3a2a00; background: var(--gold-bright); border-radius: 999px; padding: .4rem 1.4rem; animation: scorepop .5s ease-in-out 2; }
+      .rev-turn { font-weight: 900; font-size: 1.05rem; letter-spacing: .04em; margin-bottom: .2rem; }
+      .rev-turn.santa { color: var(--red-bright); } .rev-turn.grinch { color: var(--green-bright); }
+      .rev-guesses { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; margin-top: .4rem; max-width: 640px; }
+      .rev-guess { background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px; padding: .2rem .8rem; font-weight: 800; }
+      .rev-guess.right { border-color: var(--green-bright); color: var(--green-bright); }
+      .fm-typed { display: block; font-family: "Nunito", sans-serif; font-size: 1.05rem; color: var(--ink); margin-top: .15rem; }
+      html[data-hatch-target="tv"] .badge-qr { width: 74px; height: 74px; }
+      html[data-hatch-target="tv"] .badge-code { font-size: 1.6rem; }
+    </style>
+  </head>
+  <body>
+    <div class="snow" id="snow" aria-hidden="true"></div>
+
+    <!-- ================= JOIN LOBBY (phones) ================= -->
+    <div class="lobby" id="lobby" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle">
+      <div class="lobby-card">
+        <h2 id="lobbyTitle">Grab your phones!</h2>
+        <div class="lobby-grid">
+          <div class="lobby-qr" id="lobbyQr" aria-label="QR code to join"></div>
+          <div class="lobby-join">
+            <div class="lobby-step">Scan the code — or go to</div>
+            <div class="lobby-url" id="lobbyUrl"></div>
+            <div class="lobby-step">and enter room code</div>
+            <div class="room-code" id="lobbyCode">····</div>
+          </div>
+        </div>
+        <div class="lobby-teams">
+          <div class="lobby-team santa"><h3>Team Santa</h3><div class="lobby-names" id="lobbySanta"></div></div>
+          <div class="lobby-team grinch"><h3>Team Grinch</h3><div class="lobby-names" id="lobbyGrinch"></div></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold btn-big" id="lobbyClose">Let's play →</button>
+          <button class="btn btn-ghost" id="lobbyNewRoom">New room code</button>
+        </div>
+        <p class="lobby-foot"><span class="net-dot" id="netDot"></span><span id="netText">Connecting…</span> • 🎩 <strong>Host phone login</strong> (secret prompts &amp; answers + TV controls) — PIN <strong id="lobbyPin">••••</strong>
+          <button class="btn btn-ghost" id="lobbyShowPin" style="font-size:.85rem; padding:.2rem .8rem; min-height:2.2rem; margin-left:.4rem">Show host PIN</button></p>
+      </div>
+    </div>
+    <div class="join-badge" id="joinBadge" hidden>
+      <div class="badge-qr" id="badgeQr" aria-hidden="true"></div>
+      <div class="badge-text">
+        <span class="badge-label">Join on your phone</span>
+        <span class="badge-code" id="badgeCode">····</span>
+        <span class="badge-count" id="badgeCount">0 players</span>
+      </div>
+    </div>
+
+    <!-- ================= HOME / WHEEL ================= -->
+    <section class="screen active" id="screen-home">
+      <header class="topbar">
+        <div class="scores">
+          <div class="score-chip santa">
+            <span class="dot"></span><span class="team-name">Team Santa</span>
+            <span class="team-score" id="score-santa">0</span><span class="score-target">/ 5</span>
+            <button class="adj" data-adj="santa,-1" aria-label="Team Santa minus one">−</button>
+            <button class="adj" data-adj="santa,1" aria-label="Team Santa plus one">+</button>
+          </div>
+          <div class="score-chip grinch">
+            <span class="dot"></span><span class="team-name">Team Grinch</span>
+            <span class="team-score" id="score-grinch">0</span><span class="score-target">/ 5</span>
+            <button class="adj" data-adj="grinch,-1" aria-label="Team Grinch minus one">−</button>
+            <button class="adj" data-adj="grinch,1" aria-label="Team Grinch plus one">+</button>
+          </div>
+        </div>
+        <div class="btn-row" style="gap:.5rem; flex-wrap:nowrap">
+          <button class="icon-btn" id="playersBtn">📱 Join: <strong id="topCode">····</strong> <span id="playersCount">· 0 players</span></button>
+          <button class="icon-btn undo-btn" id="undoBtn" hidden>↶ Undo</button>
+          <button class="icon-btn" id="soundBtn" aria-pressed="true">Sound: On</button>
+        </div>
+      </header>
+
+      <div class="win-banner" id="winBanner" hidden role="status">
+        <div class="win-banner-title" id="winBannerTitle"></div>
+        <p class="win-banner-detail" id="winBannerDetail"></p>
+      </div>
+
+      <div class="home-main">
+        <div class="wheel-col">
+          <div class="wheel-wrap">
+            <div class="pointer" aria-hidden="true"></div>
+            <svg class="wheel-svg" id="wheelSvg" viewBox="0 0 400 400" role="img" aria-label="Party game wheel"></svg>
+            <button class="hub-btn" id="spinBtn">SPIN</button>
+          </div>
+          <p class="result-line" id="resultLine">Give the wheel a spin and see what game you're playing!</p>
+        </div>
+
+        <aside class="side-panel">
+          <div class="upnext" id="upNext" hidden>
+            <div class="up-label">The wheel has spoken</div>
+            <div class="up-name" id="upName"></div>
+            <p class="up-desc" id="upDesc"></p>
+            <button class="btn btn-gold btn-big" id="playBtn">Play it</button>
+          </div>
+          <div class="heads-up-note"><strong>HOW THE NIGHT WORKS</strong><br />Most games are heads-up duels: the team that spins picks ONE challenger from the other team — <strong>best of 3 or best of 5</strong> wins the game point. <strong>Muted Fast Money is different:</strong> two muted players answer survey prompts blind — matched answers score points, a funny miss still earns +1, and most points after 5 prompts wins. <strong>First team to 5 game points wins the night.</strong></div>
+          <h2>…or pick a game</h2>
+          <div class="game-grid" id="gameGrid"></div>
+          <p class="cast-tip">Guests join on their phones with the room code (tap “Join &amp; players”). Casting to the TV? Arrow keys and OK work everywhere — or run it from your phone as Host remote.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= HEADS-UP MATCHUP SETUP ================= -->
+    <section class="screen" id="screen-matchup">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2 id="matchGameName">Heads-Up Duel</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="game-body">
+        <p class="howto" id="matchGameDesc"></p>
+        <div class="choice-group">
+          <h3>Which team spun?</h3>
+          <div class="choice-row" role="group" aria-label="Team that spun">
+            <button class="choice-btn santa-pick selected" data-spinner="santa">Team Santa spun</button>
+            <button class="choice-btn grinch-pick" data-spinner="grinch">Team Grinch spun</button>
+          </div>
+        </div>
+        <p class="matchup-summary" id="matchSummary"></p>
+        <div class="choice-group">
+          <h3>How long's the duel?</h3>
+          <div class="choice-row" role="group" aria-label="Series length">
+            <button class="choice-btn selected" data-format="3">Best of 3 <small style="display:block; font-weight:800; opacity:.75">First to 2 rounds</small></button>
+            <button class="choice-btn" data-format="5">Best of 5 <small style="display:block; font-weight:800; opacity:.75">First to 3 rounds</small></button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-red btn-big" id="matchStartBtn">Start the duel →</button>
+        </div>
+        <p class="status-line">The spinning team names their challenger out loud — one player from the other team steps up. Those two play every round.</p>
+      </div>
+    </section>
+
+    <!-- ================= DUEL WINNER / POINT AWARDED ================= -->
+    <section class="screen" id="screen-winner">
+      <div class="game-body winner-body">
+        <div class="winner-badge">Game Over — Duel Decided</div>
+        <h2 class="winner-title" id="winnerTitle">Team Santa Wins!</h2>
+        <p class="winner-detail" id="winnerDetail"></p>
+        <div class="winner-scoreboard" id="winnerScoreboard"></div>
+        <p class="winner-point-note" id="winnerPointNote"></p>
+        <div class="btn-row">
+          <button class="btn btn-gold btn-big" id="winnerHomeBtn">Back to the Wheel →</button>
+          <button class="btn btn-ghost" id="winnerRematchBtn">Rematch this game</button>
+          <button class="btn btn-ghost undo-btn" data-undo hidden>↶ Undo</button>
+        </div>
+        <p class="status-line">That point is on the main scoreboard now — head back to the wheel and you'll see the result waiting there.</p>
+      </div>
+    </section>
+
+    <!-- ================= NIGHT CHAMPION (FIRST TO 5) ================= -->
+    <section class="screen" id="screen-night">
+      <div class="game-body winner-body">
+        <div class="winner-badge">First to 5 — Night Champions</div>
+        <h2 class="winner-title" id="nightTitle">Team Santa Wins the Night!</h2>
+        <p class="winner-detail" id="nightDetail"></p>
+        <div class="winner-scoreboard" id="nightScoreboard"></div>
+        <p class="winner-point-note" id="nightPointNote"></p>
+        <div class="btn-row">
+          <button class="btn btn-gold btn-big" id="nightResetBtn">New night — reset scores</button>
+          <button class="btn btn-ghost" id="nightKeepBtn">Keep playing</button>
+          <button class="btn btn-ghost undo-btn" data-undo hidden>↶ Undo</button>
+        </div>
+        <p class="status-line">Every game on the wheel is worth one point — first team to 5 of them takes Christmas Eve.</p>
+      </div>
+    </section>
+
+    <!-- ================= MUTED FAST MONEY (SURVEY BATTLE) ================= -->
+    <section class="screen" id="screen-fastmoney">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2>Muted Fast Money</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="game-body">
+        <p class="howto">Not a duel — a survey battle! Two players (one Santa, one Grinch) put headphones on with the music blasting so they can't hear each other. The host silently <strong>mouths</strong> the prompt — it stays secret, off the TV and off the players' phones — and each muted player lip-reads it and answers whatever they think was asked. Then the survey board is revealed: match a top survey answer and you score its points — the #1 answer pays the most. Miss the board completely but the room cracks up? The host can still award <strong>+1 for being funny</strong>. Most points after 5 prompts wins the game point.</p>
+        <div class="fm-scorebar">
+          <span class="fm-total santa">Santa <span class="fm-total-num" id="fmTotalSanta">0</span></span>
+          <span class="fm-progress" id="fmProgress">5 prompts • most points wins</span>
+          <span class="fm-total grinch">Grinch <span class="fm-total-num" id="fmTotalGrinch">0</span></span>
+        </div>
+        <div class="card prompt-card">
+          <div style="font-weight:900; color:var(--ink-soft); letter-spacing:.12em; text-transform:uppercase; font-size:.9rem;" id="fmPromptLabel">Get those headphones on</div>
+          <div class="prompt-text" id="fmPrompt">Ready when both players are muted!</div>
+        </div>
+        <p class="phone-signal" id="fmLocks" hidden></p>
+        <div class="fm-board" id="fmBoard" aria-live="polite"></div>
+        <div class="fm-scoring" id="fmScoring" hidden>
+          <h3 id="fmScoringTitle">What did Santa's player say?</h3>
+          <div class="fm-options" id="fmScoringOptions"></div>
+        </div>
+        <p class="status-line" id="fmStatus">Two players, headphones ready, music loud. The host runs the board from here.</p>
+        <div class="btn-row">
+          <button class="btn btn-red btn-big" id="fmStartBtn">Start the battle</button>
+          <button class="btn btn-gold btn-big" id="fmRevealBtn" hidden>Both answered — reveal the survey</button>
+          <button class="btn btn-ghost" id="fmPeekBtn" hidden>👀 Host peek (players look away!)</button>
+          <button class="btn btn-red btn-big" id="fmNextBtn" hidden>Next prompt →</button>
+          <button class="btn btn-gold btn-big" id="fmFinishBtn" hidden>Finish — award the point</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= REVERSE AUDIO ================= -->
+    <section class="screen" id="screen-reverse">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2>Reverse Audio</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="match-bar">
+        <div class="match-top">
+          <span class="match-label">Heads-Up Duel</span>
+          <span class="match-format-text"></span>
+        </div>
+        <div class="match-top">
+          <div class="match-versus">
+            <span class="match-team santa">Santa <span class="match-pips" data-pips="santa"></span> <span class="match-score-num" data-match-wins="santa">0</span></span>
+            <span class="match-vs">VS</span>
+            <span class="match-team grinch">Grinch <span class="match-pips" data-pips="grinch"></span> <span class="match-score-num" data-match-wins="grinch">0</span></span>
+          </div>
+          <div class="match-actions">
+            <button class="btn btn-red match-win-btn" data-round-win="santa">Santa wins round</button>
+            <button class="btn btn-green match-win-btn" data-round-win="grinch">Grinch wins round</button>
+            <button class="btn btn-ghost match-reset-btn">Reset duel</button>
+          </div>
+        </div>
+        <div class="match-winner-banner"></div>
+        <p class="match-status"></p>
+      </div>
+      <div class="game-body">
+        <p class="howto">Only the recorder's phone sees the secret word. Record it, copy it backwards, flip it — everyone else guesses. Room gets it? Recorder wins the round.</p>
+        <div>
+          <div class="rev-turn" id="revTurn"></div>
+          <div class="big-word" id="revWord">🤫 Secret word</div>
+          <p class="phone-signal" id="revGuessInfo" hidden></p>
+          <div class="rev-guesses" id="revGuesses" hidden></div>
+          <div class="btn-row" style="margin-top:.4rem">
+            <button class="btn btn-gold" id="revRevealBtn">Reveal the word</button>
+            <button class="mini-btn" id="revPeekBtn">👀 Recorder peek (others look away!)</button>
+            <button class="mini-btn" id="revSwitchBtn">Switch turn</button>
+            <button class="mini-btn" id="revNewWord">New word</button>
+          </div>
+        </div>
+        <div class="rev-steps">
+          <div class="rev-step" id="revStep1">
+            <span class="step-num">1</span>
+            <div class="step-text">Say the word<small>Record yourself saying it normally.</small></div>
+            <span class="rec-dot"></span>
+            <button class="mini-btn rec" id="revRec1">● Record</button>
+            <button class="mini-btn" id="revPlayRev1" disabled>▶ Hear it backwards</button>
+          </div>
+          <div class="rev-step" id="revStep2">
+            <span class="step-num">2</span>
+            <div class="step-text">Copy the backwards sound<small>Listen, then record yourself imitating that weird sound.</small></div>
+            <span class="rec-dot"></span>
+            <button class="mini-btn rec" id="revRec2" disabled>● Record</button>
+            <button class="mini-btn" id="revPlayRev2" disabled>▶ Play my try — backwards</button>
+          </div>
+          <div class="rev-step" id="revStep3">
+            <span class="step-num">3</span>
+            <div class="step-text">The big reveal<small>If step 2 played backwards sounds like the word, the room should be able to guess it!</small></div>
+            <button class="mini-btn" id="revPlayOrig" disabled>▶ Hear the original</button>
+          </div>
+        </div>
+        <p class="status-line" id="revStatus">The challenger records on their phone — the clips land here so the whole room hears them on the TV.</p>
+      </div>
+    </section>
+
+    <!-- ================= STOP THE TIMER ================= -->
+    <section class="screen" id="screen-timer">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2>Stop the Timer</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="match-bar">
+        <div class="match-top">
+          <span class="match-label">Heads-Up Duel</span>
+          <span class="match-format-text"></span>
+        </div>
+        <div class="match-top">
+          <div class="match-versus">
+            <span class="match-team santa">Santa <span class="match-pips" data-pips="santa"></span> <span class="match-score-num" data-match-wins="santa">0</span></span>
+            <span class="match-vs">VS</span>
+            <span class="match-team grinch">Grinch <span class="match-pips" data-pips="grinch"></span> <span class="match-score-num" data-match-wins="grinch">0</span></span>
+          </div>
+          <div class="match-actions">
+            <button class="btn btn-ghost match-reset-btn">Reset duel</button>
+          </div>
+        </div>
+        <div class="match-winner-banner"></div>
+        <p class="match-status"></p>
+      </div>
+      <div class="game-body">
+        <p class="howto">Tap the team that starts (or that team taps it on a phone). Their clock vanishes after one second — hit STOP on the phone as close to the target as you can. The other team then goes on the same target, and the closest stop wins the round.</p>
+        <div>
+          <div style="font-weight:900; color:var(--ink-soft); letter-spacing:.12em; text-transform:uppercase; font-size:.9rem;">Target</div>
+          <div class="big-word" id="timerTarget">5.00s</div>
+        </div>
+        <div class="huge-time" id="timerDisplay">0.00</div>
+        <div class="timer-attempts" aria-live="polite">
+          <div class="timer-card santa" id="timerCardSanta">
+            <div class="timer-card-team">Team Santa</div>
+            <div class="timer-card-time" id="timerTimeSanta">—</div>
+            <div class="timer-card-diff" id="timerDiffSanta">Waiting to go</div>
+          </div>
+          <div class="timer-card grinch" id="timerCardGrinch">
+            <div class="timer-card-team">Team Grinch</div>
+            <div class="timer-card-time" id="timerTimeGrinch">—</div>
+            <div class="timer-card-diff" id="timerDiffGrinch">Waiting to go</div>
+          </div>
+        </div>
+        <p class="status-line" id="timerStatus">Who goes first? Tap the team that's starting.</p>
+        <div class="btn-row">
+          <button class="btn btn-red btn-big" id="timerStartSanta">Team Santa starts</button>
+          <button class="btn btn-green btn-big" id="timerStartGrinch">Team Grinch starts</button>
+          <button class="btn btn-gold btn-big" id="timerStopBtn" hidden>STOP!</button>
+          <button class="btn btn-red btn-big" id="timerNextBtn" hidden>Next</button>
+          <button class="btn btn-ghost" id="timerNew">New target</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PASS THE BOMB ================= -->
+    <section class="screen" id="screen-bomb">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2>Pass the Bomb</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="match-bar">
+        <div class="match-top">
+          <span class="match-label">Heads-Up Duel</span>
+          <span class="match-format-text"></span>
+        </div>
+        <div class="match-top">
+          <div class="match-versus">
+            <span class="match-team santa">Santa <span class="match-pips" data-pips="santa"></span> <span class="match-score-num" data-match-wins="santa">0</span></span>
+            <span class="match-vs">VS</span>
+            <span class="match-team grinch">Grinch <span class="match-pips" data-pips="grinch"></span> <span class="match-score-num" data-match-wins="grinch">0</span></span>
+          </div>
+          <div class="match-actions">
+            <button class="btn btn-red match-win-btn" data-round-win="santa">Santa wins round</button>
+            <button class="btn btn-green match-win-btn" data-round-win="grinch">Grinch wins round</button>
+            <button class="btn btn-ghost match-reset-btn">Reset duel</button>
+          </div>
+        </div>
+        <div class="match-winner-banner"></div>
+        <p class="match-status"></p>
+      </div>
+      <div class="game-body">
+        <p class="howto">Heads-up: just the two challengers pass it back and forth. Whoever's holding it must answer the prompt out loud, then pass — tap “Passed it!” as it changes hands. When it blows, the holder loses that round and the other challenger wins it. Best of the series takes the game point.</p>
+        <div class="bomb-wrap">
+          <div class="bomb-ball" id="bombBall"><span id="bombFace">TICK…</span></div>
+        </div>
+        <div class="card prompt-card">
+          <div style="font-weight:900; color:var(--ink-soft); letter-spacing:.12em; text-transform:uppercase; font-size:.9rem;">Before you pass, shout…</div>
+          <div class="prompt-text" id="bombPrompt">a Christmas movie</div>
+        </div>
+        <p class="status-line" id="bombStatus">Nobody knows if it's 20 seconds or 45. That's the fun part.</p>
+        <div class="btn-row">
+          <button class="btn btn-red btn-big" id="bombStart">Start the bomb</button>
+          <button class="btn btn-gold" id="bombPass" disabled>Passed it!</button>
+          <button class="btn btn-ghost" id="bombReset">New round</button>
+        </div>
+        <p class="status-line" id="bombPasses"></p>
+      </div>
+    </section>
+
+    <!-- ================= 5-SECOND RULE ================= -->
+    <section class="screen" id="screen-five">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2>5-Second Rule</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="match-bar">
+        <div class="match-top">
+          <span class="match-label">Heads-Up Duel</span>
+          <span class="match-format-text"></span>
+        </div>
+        <div class="match-top">
+          <div class="match-versus">
+            <span class="match-team santa">Santa <span class="match-pips" data-pips="santa"></span> <span class="match-score-num" data-match-wins="santa">0</span></span>
+            <span class="match-vs">VS</span>
+            <span class="match-team grinch">Grinch <span class="match-pips" data-pips="grinch"></span> <span class="match-score-num" data-match-wins="grinch">0</span></span>
+          </div>
+          <div class="match-actions">
+            <button class="btn btn-red match-win-btn" data-round-win="santa">Santa wins round</button>
+            <button class="btn btn-green match-win-btn" data-round-win="grinch">Grinch wins round</button>
+            <button class="btn btn-ghost match-reset-btn">Reset duel</button>
+          </div>
+        </div>
+        <div class="match-winner-banner"></div>
+        <p class="match-status"></p>
+      </div>
+      <div class="game-body">
+        <p class="howto">Heads-up: challengers take turns on a fresh card each round. Name all 3 before the ring runs out to win the round — freeze or repeat one and the round goes to the other challenger. Best of the series takes the game point.</p>
+        <div class="card prompt-card">
+          <div class="prompt-text" id="fivePrompt">Name 3 reindeer</div>
+        </div>
+        <div class="ring-wrap" aria-hidden="true">
+          <svg width="100%" height="100%" viewBox="0 0 200 200">
+            <circle class="ring-bg" cx="100" cy="100" r="88" fill="none" stroke-width="14" />
+            <circle class="ring-fg" id="fiveRing" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0" />
+          </svg>
+          <div class="ring-num" id="fiveNum">5</div>
+        </div>
+        <p class="status-line" id="fiveStatus">Hit start, then shout all three before the ring runs out.</p>
+        <div class="btn-row">
+          <button class="btn btn-red btn-big" id="fiveStart">Start</button>
+          <button class="btn btn-ghost" id="fiveNext">New card</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FINISH THE LYRIC ================= -->
+    <section class="screen" id="screen-lyric">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2>Finish the Lyric</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="match-bar">
+        <div class="match-top">
+          <span class="match-label">Heads-Up Duel</span>
+          <span class="match-format-text"></span>
+        </div>
+        <div class="match-top">
+          <div class="match-versus">
+            <span class="match-team santa">Santa <span class="match-pips" data-pips="santa"></span> <span class="match-score-num" data-match-wins="santa">0</span></span>
+            <span class="match-vs">VS</span>
+            <span class="match-team grinch">Grinch <span class="match-pips" data-pips="grinch"></span> <span class="match-score-num" data-match-wins="grinch">0</span></span>
+          </div>
+          <div class="match-actions">
+            <button class="btn btn-red match-win-btn" data-round-win="santa">Santa wins round</button>
+            <button class="btn btn-green match-win-btn" data-round-win="grinch">Grinch wins round</button>
+            <button class="btn btn-ghost match-reset-btn">Reset duel</button>
+          </div>
+        </div>
+        <div class="match-winner-banner"></div>
+        <p class="match-status"></p>
+      </div>
+      <div class="game-body">
+        <p class="howto">Heads-up: the two challengers face off. Sing the line and shout the missing word — first challenger to shout it (or hit BUZZ on their phone) wins the round. Tap the round winner up top. Best of the series takes the game point.</p>
+        <div class="card prompt-card">
+          <div class="lyric-line" id="lyricLine"></div>
+        </div>
+        <p class="lyric-buzz" id="lyricBuzz" hidden></p>
+        <p class="status-line" id="lyricStatus"></p>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="lyricReveal">Reveal answer</button>
+          <button class="btn btn-red btn-big" id="lyricNext">Next song</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WRONG ANSWERS ONLY ================= -->
+    <section class="screen" id="screen-wrong">
+      <header class="game-head">
+        <button class="btn btn-ghost back-btn">← Wheel</button>
+        <h2>Wrong Answers Only</h2>
+        <div class="head-spacer"></div>
+      </header>
+      <div class="match-bar">
+        <div class="match-top">
+          <span class="match-label">Heads-Up Duel</span>
+          <span class="match-format-text"></span>
+        </div>
+        <div class="match-top">
+          <div class="match-versus">
+            <span class="match-team santa">Santa <span class="match-pips" data-pips="santa"></span> <span class="match-score-num" data-match-wins="santa">0</span></span>
+            <span class="match-vs">VS</span>
+            <span class="match-team grinch">Grinch <span class="match-pips" data-pips="grinch"></span> <span class="match-score-num" data-match-wins="grinch">0</span></span>
+          </div>
+          <div class="match-actions">
+            <button class="btn btn-red match-win-btn" data-round-win="santa">Santa wins round</button>
+            <button class="btn btn-green match-win-btn" data-round-win="grinch">Grinch wins round</button>
+            <button class="btn btn-ghost match-reset-btn">Reset duel</button>
+          </div>
+        </div>
+        <div class="match-winner-banner"></div>
+        <p class="match-status"></p>
+      </div>
+      <div class="game-body">
+        <p class="howto">Heads-up: challengers alternate prompts — every answer has to be WRONG. "Name a letter" → "Elephant!" A gloriously wrong answer wins that round; accidentally saying the right answer loses it. Tap the round winner up top — best of the series takes the game point.</p>
+        <div class="card prompt-card">
+          <div class="prompt-text" id="wrongPrompt">Name a letter of the alphabet</div>
+        </div>
+        <p class="status-line" id="wrongStatus">Host reads the prompt out loud — the challenger whose turn it is shouts the wrongest answer they can think of.</p>
+        <div class="btn-row">
+          <button class="btn btn-red" id="wrongSantaBtn">Santa got it wrong ✓ — wins round</button>
+          <button class="btn btn-green" id="wrongGrinchBtn">Grinch got it wrong ✓ — wins round</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="wrongRightBtn">Oops — that was right! No round won</button>
+          <button class="btn btn-ghost" id="wrongSkipBtn">Skip prompt</button>
+        </div>
+      </div>
+    </section>
+
+    <script>
+    "use strict";
+    const $ = (s, r) => (r || document).querySelector(s);
+    const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+    const rand = (n) => Math.floor(Math.random() * n);
+    const pick = (arr) => arr[rand(arr.length)];
+
+    /* ---------------- snow ---------------- */
+    (() => {
+      const box = $("#snow");
+      for (let i = 0; i < 26; i++) {
+        const f = document.createElement("span");
+        const size = 3 + Math.random() * 5;
+        f.style.left = Math.random() * 94 + "vw";
+        f.style.width = f.style.height = size + "px";
+        f.style.animationDuration = 7 + Math.random() * 9 + "s";
+        f.style.animationDelay = -Math.random() * 12 + "s";
+        box.appendChild(f);
+      }
+    })();
+
+    /* ---------------- sound (tiny synth, no files) ---------------- */
+    let audioCtx = null, soundOn = true;
+    function ac() {
+      // Sound is optional garnish: on a browser without WebAudio (some TV
+      // browsers) this must return null, never throw — a thrown error here
+      // used to kill the spin button's click handler before the wheel moved.
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) { return null; }
+      return audioCtx;
+    }
+    function tone(freq, dur, type, vol, when) {
+      if (!soundOn) return;
+      try {
+        const ctx = ac(), t = ctx.currentTime + (when || 0);
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol || 0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      } catch (e) { /* audio unavailable */ }
+    }
+    const sfx = {
+      tick: () => tone(1900, 0.03, "square", 0.04),
+      pop: () => tone(620, 0.08, "sine", 0.12),
+      buzz: () => { tone(150, 0.35, "sawtooth", 0.12); tone(110, 0.35, "sawtooth", 0.1, 0.02); },
+      good: () => { tone(660, 0.12, "sine", 0.12); tone(880, 0.18, "sine", 0.12, 0.1); },
+      jingle: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.13, i * 0.13)); }
+    };
+    $("#soundBtn").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.currentTarget.textContent = soundOn ? "Sound: On" : "Sound: Off";
+      e.currentTarget.setAttribute("aria-pressed", String(soundOn));
+      if (soundOn) sfx.pop();
+    });
+
+    /* ---------------- scores ---------------- */
+    const scores = { santa: 0, grinch: 0 };
+    function renderScores() {
+      $("#score-santa").textContent = scores.santa;
+      $("#score-grinch").textContent = scores.grinch;
+    }
+    /* The night itself is a race: first team to 5 game points wins it. */
+    const NIGHT_TARGET = 5;
+    let nightWinner = null;
+    function checkNightWin(team) {
+      if (!nightWinner && scores[team] >= NIGHT_TARGET) { nightWinner = team; return true; }
+      return false;
+    }
+    function addScore(team, n) {
+      snapUndo(`${teamLabel(team)} ${n > 0 ? "+" : "−"}${Math.abs(n)}`);
+      scores[team] = Math.max(0, scores[team] + n);
+      renderScores();
+      if (n > 0) {
+        sfx.pop();
+        // Every point funnels through here. A win on a game screen routes
+        // to the champion screen via the winner screen; a manual + tapped
+        // on the wheel screen that reaches 5 ends the night right there.
+        if (checkNightWin(team) && currentScreen === "screen-home") {
+          lastWin = { winner: team, gameId: null, night: true };
+          sfx.jingle();
+          showNightScreen();
+        }
+      }
+    }
+    $$("[data-adj]").forEach((b) => b.addEventListener("click", () => {
+      const [team, n] = b.dataset.adj.split(",");
+      addScore(team, parseInt(n, 10));
+      // Host corrected a score back under 5 — the night is open again.
+      if (nightWinner === team && scores[team] < NIGHT_TARGET) nightWinner = null;
+    }));
+    $$("[data-award]").forEach((b) => b.addEventListener("click", () => {
+      addScore(b.dataset.award, 1);
+      b.textContent = b.dataset.award === "santa" ? "Team Santa +1 ✓" : "Team Grinch +1 ✓";
+      setTimeout(() => { b.textContent = b.dataset.award === "santa" ? "Team Santa +1" : "Team Grinch +1"; }, 1200);
+    }));
+
+    /* ---------------- screens + D-pad navigation ---------------- */
+    let currentScreen = "screen-home";
+    function showScreen(id, focusSel) {
+      cleanupTimers();
+      $$(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+      currentScreen = id;
+      const target = focusSel ? $(focusSel) : $(".screen.active .btn-big, .screen.active button");
+      if (target) setTimeout(() => target.focus(), 30);
+      window.scrollTo(0, 0);
+    }
+    function goHome() {
+      showScreen("screen-home", "#spinBtn");
+      // If a duel just ended, the wheel screen carries the result: the
+      // winner banner and the highlighted score chip show the point award.
+      if (typeof showWinBannerOnHome === "function") showWinBannerOnHome();
+    }
+    $$(".back-btn").forEach((b) => b.addEventListener("click", goHome));
+
+    function focusables() {
+      const lob = document.getElementById("lobby");
+      const root = lob && !lob.hidden ? "#lobby" : ".screen.active";
+      return $$(`${root} button, ${root} [href], ${root} input, ${root} [tabindex]`)
+        .filter((el) => !el.disabled && el.offsetParent !== null);
+    }
+    function moveFocus(dir) {
+      const els = focusables();
+      if (!els.length) return;
+      const cur = document.activeElement;
+      if (!els.includes(cur)) { els[0].focus(); return; }
+      const c = cur.getBoundingClientRect();
+      const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+      let best = null, bestScore = Infinity;
+      for (const el of els) {
+        if (el === cur) continue;
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const dx = x - cx, dy = y - cy;
+        let primary, cross;
+        if (dir === "right") { if (dx <= 4) continue; primary = dx; cross = Math.abs(dy); }
+        else if (dir === "left") { if (dx >= -4) continue; primary = -dx; cross = Math.abs(dy); }
+        else if (dir === "down") { if (dy <= 4) continue; primary = dy; cross = Math.abs(dx); }
+        else { if (dy >= -4) continue; primary = -dy; cross = Math.abs(dx); }
+        const score = primary + cross * 2.2;
+        if (score < bestScore) { bestScore = score; best = el; }
+      }
+      if (best) best.focus();
+    }
+    document.addEventListener("keydown", (e) => {
+      const map = { ArrowRight: "right", ArrowLeft: "left", ArrowDown: "down", ArrowUp: "up" };
+      if (map[e.key]) { e.preventDefault(); moveFocus(map[e.key]); }
+      else if (e.key === "Escape" && currentScreen !== "screen-home") { e.preventDefault(); goHome(); }
+    });
+
+    /* ---------------- the wheel ---------------- */
+    const GAMES = [
+      { id: "fastmoney", name: "Muted Fast Money", color: "#b3272d", desc: "Headphones on, can't hear each other — survey answers score the points." },
+      { id: "reverse",   name: "Reverse Audio",    color: "#1e6b3c", desc: "Say it, hear it backwards, copy the sound, flip it back." },
+      { id: "timer",     name: "Stop the Timer",   color: "#c9920e", desc: "Tap the team that starts — both stop the invisible clock, closest to the target wins the round." },
+      { id: "five",      name: "5-Second Rule",    color: "#7a4a9e", desc: "Name 3 things in 5 seconds. Sounds easy. Isn't." },
+      { id: "lyric",     name: "Finish the Lyric", color: "#2c7a4b", desc: "Sing the carol, fill in the missing word." },
+      { id: "wrong",     name: "Wrong Answers Only", color: "#274b9f", desc: "Every answer has to be wrong. Gloriously wrong wins the round." },
+      { id: "bomb",      name: "Pass the Bomb",    color: "#a03d2a", desc: "A ticking ornament passed round the room. Don't be holding it when it blows!" }
+    ];
+    const SEG = 360 / GAMES.length;
+    // Rest half a segment off zero so the triangle starts centered on a
+    // sliver instead of sitting on the seam between two of them.
+    let wheelRotation = SEG / 2, spinning = false, landedGame = null;
+
+    (function buildWheel() {
+      const svg = $("#wheelSvg");
+      const NS = "http://www.w3.org/2000/svg";
+      const cx = 200, cy = 200, R = 196, rText = 128;
+      const rotor = document.createElementNS(NS, "g");
+      rotor.setAttribute("class", "wheel-rotor");
+      rotor.id = "wheelRotor";
+      GAMES.forEach((g, i) => {
+        const a0 = (i * SEG - 90) * Math.PI / 180, a1 = ((i + 1) * SEG - 90) * Math.PI / 180;
+        const x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0);
+        const x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+        const path = document.createElementNS(NS, "path");
+        path.setAttribute("d", `M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`);
+        path.setAttribute("fill", g.color);
+        path.setAttribute("stroke", "#f7ead0");
+        path.setAttribute("stroke-width", "3");
+        rotor.appendChild(path);
+        const mid = (i * SEG + SEG / 2 - 90) * Math.PI / 180;
+        const tx = cx + rText * Math.cos(mid), ty = cy + rText * Math.sin(mid);
+        const text = document.createElementNS(NS, "text");
+        text.setAttribute("x", tx.toFixed(1)); text.setAttribute("y", ty.toFixed(1));
+        text.setAttribute("fill", "#fff8e7");
+        text.setAttribute("font-size", "15.5");
+        text.setAttribute("font-weight", "900");
+        text.setAttribute("font-family", "Nunito, sans-serif");
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("dominant-baseline", "middle");
+        text.setAttribute("transform", `rotate(${(i * SEG + SEG / 2).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})`);
+        const words = g.name.split(" ");
+        if (words.length > 1 && g.name.length > 11) {
+          const half = Math.ceil(words.length / 2);
+          const l1 = document.createElementNS(NS, "tspan");
+          l1.setAttribute("x", tx.toFixed(1)); l1.setAttribute("dy", "-0.55em");
+          l1.textContent = words.slice(0, half).join(" ");
+          const l2 = document.createElementNS(NS, "tspan");
+          l2.setAttribute("x", tx.toFixed(1)); l2.setAttribute("dy", "1.1em");
+          l2.textContent = words.slice(half).join(" ");
+          text.appendChild(l1); text.appendChild(l2);
+        } else {
+          text.textContent = g.name;
+        }
+        rotor.appendChild(text);
+      });
+      // The rim, bulbs and pegs live INSIDE the rotor group: on a real prize
+      // wheel the whole disc — slivers, lettering, rim and all — turns as one
+      // piece past the fixed pointer. Only the triangle and the SPIN hub stay
+      // put. (The rim and bulbs used to sit outside the rotor, so the wedges
+      // spun inside a frozen frame and never read as one wheel.)
+      const rim = document.createElementNS(NS, "circle");
+      rim.setAttribute("cx", cx); rim.setAttribute("cy", cy); rim.setAttribute("r", R - 2);
+      rim.setAttribute("fill", "none"); rim.setAttribute("stroke", "#c9920e"); rim.setAttribute("stroke-width", "6");
+      rotor.appendChild(rim);
+      // light bulbs around the rim
+      for (let i = 0; i < 24; i++) {
+        const a = (i * 15 - 90) * Math.PI / 180;
+        const bulb = document.createElementNS(NS, "circle");
+        bulb.setAttribute("cx", (cx + (R - 14) * Math.cos(a)).toFixed(1));
+        bulb.setAttribute("cy", (cy + (R - 14) * Math.sin(a)).toFixed(1));
+        bulb.setAttribute("r", "4.5");
+        bulb.setAttribute("fill", i % 2 ? "#ffd75e" : "#ef6a6a");
+        bulb.setAttribute("opacity", "0.95");
+        rotor.appendChild(bulb);
+      }
+      // a peg on the rim at every sliver boundary — these are what click past
+      // the triangle as the wheel slows down
+      for (let i = 0; i < GAMES.length; i++) {
+        const a = (i * SEG - 90) * Math.PI / 180;
+        const peg = document.createElementNS(NS, "circle");
+        peg.setAttribute("cx", (cx + (R - 2) * Math.cos(a)).toFixed(1));
+        peg.setAttribute("cy", (cy + (R - 2) * Math.sin(a)).toFixed(1));
+        peg.setAttribute("r", "5.5");
+        peg.setAttribute("fill", "#f2b824");
+        peg.setAttribute("stroke", "#8a6104");
+        peg.setAttribute("stroke-width", "1.5");
+        rotor.appendChild(peg);
+      }
+      rotor.setAttribute("transform", `rotate(${SEG / 2} 200 200)`);
+      svg.appendChild(rotor);
+    })();
+
+    // direct-pick buttons
+    const grid = $("#gameGrid");
+    GAMES.forEach((g) => {
+      const b = document.createElement("button");
+      b.className = "game-pick";
+      b.innerHTML = `<span class="swatch" style="background:${g.color}"></span>${g.name}`;
+      b.addEventListener("click", () => openGame(g.id));
+      grid.appendChild(b);
+    });
+
+    /* ---------------- heads-up match ----------------
+       Every game is a 1v1 duel: the team that spun picks one challenger
+       from the other team, the two of them play rounds, and best of 3
+       (first to 2) or best of 5 (first to 3) wins the single game point
+       on the main Santa vs Grinch scoreboard. */
+    const match = { gameId: null, spinner: "santa", format: 3, target: 2, wins: { santa: 0, grinch: 0 }, over: false, winner: null };
+    const teamLabel = (t) => t === "santa" ? "Team Santa" : "Team Grinch";
+    const otherTeam = (t) => t === "santa" ? "grinch" : "santa";
+    function renderMatchSetup() {
+      const g = GAMES.find((x) => x.id === match.gameId);
+      if (g) {
+        $("#matchGameName").textContent = g.name + " — Heads-Up";
+        $("#matchGameDesc").textContent = g.desc;
+      }
+      $$("[data-spinner]").forEach((b) => b.classList.toggle("selected", b.dataset.spinner === match.spinner));
+      $$("[data-format]").forEach((b) => b.classList.toggle("selected", parseInt(b.dataset.format, 10) === match.format));
+      $("#matchSummary").innerHTML = `<strong>${teamLabel(match.spinner)}</strong> spun — they pick <strong>one challenger from ${teamLabel(otherTeam(match.spinner))}</strong> to face their player. <strong>Best of ${match.format}</strong> (first to ${match.target}) wins the game point.`;
+    }
+    function openGame(id) {
+      clearDuelEndTimer();
+      // Muted Fast Money is NOT a heads-up duel — it skips the matchup
+      // setup entirely and runs its own survey-points battle.
+      if (id === "fastmoney") {
+        match.gameId = id;
+        fmResetToIdle();
+        showScreen("screen-fastmoney", "#fmStartBtn");
+        return;
+      }
+      match.gameId = id;
+      match.wins = { santa: 0, grinch: 0 };
+      match.over = false; match.winner = null;
+      match.target = match.format === 5 ? 3 : 2;
+      renderMatchSetup();
+      showScreen("screen-matchup", "#matchStartBtn");
+    }
+    function renderMatchBars() {
+      $$(".match-bar").forEach((bar) => {
+        bar.classList.toggle("over", match.over);
+        const fmt = bar.querySelector(".match-format-text");
+        if (fmt) fmt.textContent = `Best of ${match.format} • First to ${match.target} • ${teamLabel(match.spinner)} spun & picked the challenger`;
+        ["santa", "grinch"].forEach((team) => {
+          const winsEl = bar.querySelector(`[data-match-wins="${team}"]`);
+          if (winsEl) winsEl.textContent = match.wins[team];
+          const pipsEl = bar.querySelector(`[data-pips="${team}"]`);
+          if (pipsEl) {
+            pipsEl.innerHTML = "";
+            for (let i = 0; i < match.target; i++) {
+              const s = document.createElement("span");
+              s.className = "pip" + (i < match.wins[team] ? " filled" : "");
+              pipsEl.appendChild(s);
+            }
+          }
+        });
+        const banner = bar.querySelector(".match-winner-banner");
+        if (banner) banner.textContent = match.over ? `${teamLabel(match.winner)} wins the duel — +1 game point!` : "";
+        const st = bar.querySelector(".match-status");
+        if (st) {
+          if (match.over) {
+            st.textContent = "Duel over — the game point is awarded! Taking you to the result on the wheel screen…";
+            st.className = "match-status good";
+          } else {
+            const roundNum = match.wins.santa + match.wins.grinch + 1;
+            const screen = bar.closest(".screen");
+            st.textContent = screen && screen.id === "screen-timer"
+              ? `Round ${roundNum} — tap the team that starts; both challengers stop the clock and the closest stop wins the round automatically. First to ${match.target} takes the game point.`
+              : `Round ${roundNum} — play the round, then tap who won it. First to ${match.target} takes the game point.`;
+            st.className = "match-status";
+          }
+        }
+        bar.querySelectorAll("[data-round-win]").forEach((b) => { b.disabled = match.over; });
+      });
+      // Wrong Answers Only has its own round-win buttons — keep them in sync.
+      $$("#wrongSantaBtn, #wrongGrinchBtn").forEach((b) => { b.disabled = match.over; });
+    }
+    /* When a challenger clinches the best-of series the game is OVER:
+       the point goes on the main scoreboard right away, a results screen
+       announces the winner and the award, and the wheel (home) screen then
+       carries that same announcement above the wheel with the winning
+       team's score chip highlighted — so the award is seen where the
+       scoreboard lives. */
+    let lastWin = null, duelEndTimer = null;
+    function clearDuelEndTimer() {
+      if (duelEndTimer) { clearTimeout(duelEndTimer); duelEndTimer = null; }
+    }
+    function showWinnerScreen() {
+      duelEndTimer = null;
+      if (!lastWin || currentScreen === "screen-winner" || currentScreen === "screen-home") return;
+      // Reaching 5 with that point ends the whole night, not just the game.
+      if (nightWinner && lastWin.night) { showNightScreen(); return; }
+      const g = GAMES.find((x) => x.id === lastWin.gameId);
+      const title = $("#winnerTitle");
+      title.textContent = `${teamLabel(lastWin.winner)} Wins!`;
+      title.className = "winner-title " + lastWin.winner;
+      $("#winnerDetail").innerHTML = lastWin.mode === "points"
+        ? `They take <strong>${g ? g.name : "the game"}</strong> — the survey battle across ${lastWin.format} prompts, winning on points <strong>${lastWin.wins.santa}–${lastWin.wins.grinch}</strong>. The game is over.`
+        : `They take <strong>${g ? g.name : "the game"}</strong> — best of ${lastWin.format}, winning the duel <strong>${lastWin.wins.santa}–${lastWin.wins.grinch}</strong>. The game is over.`;
+      $("#winnerScoreboard").innerHTML =
+        `<span class="ws-chip${lastWin.winner === "santa" ? " winner-chip" : ""}">Team Santa — ${scores.santa}</span>` +
+        `<span class="ws-chip${lastWin.winner === "grinch" ? " winner-chip" : ""}">Team Grinch — ${scores.grinch}</span>`;
+      $("#winnerPointNote").textContent = scores[lastWin.winner] === NIGHT_TARGET - 1
+        ? `+1 game point awarded to ${teamLabel(lastWin.winner)} — one more point wins the night!`
+        : `+1 game point awarded to ${teamLabel(lastWin.winner)}`;
+      showScreen("screen-winner", "#winnerHomeBtn");
+    }
+    function showWinBannerOnHome() {
+      const banner = $("#winBanner");
+      $$(".score-chip").forEach((c) => c.classList.remove("just-scored"));
+      if (nightWinner && lastWin && lastWin.night) {
+        const nTitle = $("#winBannerTitle");
+        nTitle.textContent = `${teamLabel(nightWinner)} wins the night!`;
+        nTitle.className = "win-banner-title " + nightWinner;
+        $("#winBannerDetail").innerHTML = `First to ${NIGHT_TARGET} game points — final score <strong>Santa ${scores.santa} — Grinch ${scores.grinch}</strong>. Champions of Christmas Eve! Use the − buttons to reset the scores for a new night, or keep spinning for fun.`;
+        banner.hidden = false;
+        const nChip = $(`.score-chip.${nightWinner}`);
+        if (nChip) nChip.classList.add("just-scored");
+        $("#resultLine").innerHTML = `<strong>${teamLabel(nightWinner)}</strong> took the night, first to ${NIGHT_TARGET}. Rematch?`;
+        return;
+      }
+      if (!lastWin) { banner.hidden = true; return; }
+      const g = GAMES.find((x) => x.id === lastWin.gameId);
+      const title = $("#winBannerTitle");
+      title.textContent = `${teamLabel(lastWin.winner)} wins ${g ? g.name : "the game"}!`;
+      title.className = "win-banner-title " + lastWin.winner;
+      $("#winBannerDetail").innerHTML = lastWin.mode === "points"
+        ? `Survey battle over — ${lastWin.wins.santa}–${lastWin.wins.grinch} on points across ${lastWin.format} prompts — <strong>+1 point awarded to ${teamLabel(lastWin.winner)}</strong> on the scoreboard. Spin again for the next game!`
+        : `Duel over, best of ${lastWin.format} (${lastWin.wins.santa}–${lastWin.wins.grinch}) — <strong>+1 point awarded to ${teamLabel(lastWin.winner)}</strong> on the scoreboard. Spin again for the next game!`;
+      banner.hidden = false;
+      const chip = $(`.score-chip.${lastWin.winner}`);
+      if (chip) chip.classList.add("just-scored");
+      $("#resultLine").innerHTML = `Last game: <strong>${teamLabel(lastWin.winner)}</strong> took ${g ? g.name : "it"} and the point. Give the wheel another spin!`;
+    }
+    function hideWinBanner() {
+      lastWin = null;
+      const banner = $("#winBanner");
+      if (banner) banner.hidden = true;
+      $$(".score-chip").forEach((c) => c.classList.remove("just-scored"));
+    }
+    /* First to 5 ends the night: a champion screen replaces the per-game
+       results screen when the clinching point lands, with the final score
+       and a clean way to start a fresh night. */
+    function showNightScreen() {
+      if (!nightWinner) return;
+      const g = lastWin && lastWin.gameId ? GAMES.find((x) => x.id === lastWin.gameId) : null;
+      const title = $("#nightTitle");
+      title.textContent = `${teamLabel(nightWinner)} Wins the Night!`;
+      title.className = "winner-title " + nightWinner;
+      $("#nightDetail").innerHTML = (g
+        ? `That point in <strong>${g.name}</strong> sealed it — first to <strong>${NIGHT_TARGET}</strong> game points takes Christmas Eve. `
+        : `First to <strong>${NIGHT_TARGET}</strong> game points takes Christmas Eve. `)
+        + `Final score: <strong>Santa ${scores.santa} — Grinch ${scores.grinch}</strong>. Bragging rights secured until next year.`;
+      $("#nightScoreboard").innerHTML =
+        `<span class="ws-chip${nightWinner === "santa" ? " winner-chip" : ""}">Team Santa — ${scores.santa}</span>` +
+        `<span class="ws-chip${nightWinner === "grinch" ? " winner-chip" : ""}">Team Grinch — ${scores.grinch}</span>`;
+      $("#nightPointNote").textContent = `${teamLabel(nightWinner)} reached ${NIGHT_TARGET} points first — champions of the night!`;
+      showScreen("screen-night", "#nightResetBtn");
+    }
+    function resetNight() {
+      scores.santa = 0; scores.grinch = 0;
+      nightWinner = null;
+      renderScores();
+      hideWinBanner();
+      $("#resultLine").textContent = "New night, scores back to zero — first to 5 all over again. Spin!";
+      goHome();
+    }
+    $("#nightResetBtn").addEventListener("click", resetNight);
+    $("#nightKeepBtn").addEventListener("click", goHome);
+    function awardRound(team) {
+      if (match.over || !match.gameId) return false;
+      snapUndo(`${teamLabel(team)} won the round`);
+      undoHold++;
+      try { return awardRoundInner(team); } finally { undoHold--; }
+    }
+    function awardRoundInner(team) {
+      match.wins[team]++;
+      if (match.wins[team] >= match.target) {
+        match.over = true; match.winner = team;
+        addScore(team, 1);
+        sfx.jingle();
+        lastWin = { winner: team, gameId: match.gameId, format: match.format, wins: { santa: match.wins.santa, grinch: match.wins.grinch } };
+        if (nightWinner === team) lastWin.night = true;
+        clearDuelEndTimer();
+        // A beat on the finished duel bar first, then the results screen.
+        duelEndTimer = setTimeout(showWinnerScreen, 1600);
+      } else { sfx.pop(); }
+      renderMatchBars();
+      // Reverse Audio: the other challenger records next, with a fresh secret word.
+      if (currentScreen === "screen-reverse" && !match.over && typeof revNextTurn === "function") revNextTurn();
+      return match.over;
+    }
+    function resetMatch() {
+      clearDuelEndTimer();
+      match.wins = { santa: 0, grinch: 0 }; match.over = false; match.winner = null;
+      renderMatchBars();
+    }
+    /* ---------------- undo the last scoring tap ----------------
+       One mis-tap ("Santa wins" instead of "Grinch wins") shouldn't need
+       fiddling with +/- buttons mid-party. Every score change snapshots the
+       scoring state first; Undo puts it back (and returns to the game screen
+       if that point had ended the game) for UNDO_MS afterwards. */
+    const UNDO_MS = 20000;
+    let undoSnap = null, undoHold = 0, undoTimer = null;
+    function snapUndo(label) {
+      if (undoHold) return; // awardRound already took the snapshot
+      undoSnap = {
+        label, at: Date.now(), screen: currentScreen,
+        scores: { santa: scores.santa, grinch: scores.grinch }, nightWinner,
+        match: { wins: { santa: match.wins.santa, grinch: match.wins.grinch }, over: match.over, winner: match.winner },
+        lastWin,
+        rev: currentScreen === "screen-reverse"
+          ? { turn: revTurn, secret: revSecret, shown: revShown, claim: revClaim, guesses: revGuesses.slice() } : null
+      };
+      renderUndo();
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => { undoSnap = null; renderUndo(); }, UNDO_MS);
+    }
+    function undoAvailable() { return !!undoSnap && Date.now() - undoSnap.at < UNDO_MS; }
+    function renderUndo() {
+      $$("#undoBtn, [data-undo]").forEach((b) => {
+        b.hidden = !undoAvailable();
+        if (undoSnap) b.textContent = `↶ Undo: ${undoSnap.label}`;
+      });
+    }
+    function doUndo() {
+      if (!undoAvailable()) return false;
+      const u = undoSnap; undoSnap = null; clearTimeout(undoTimer);
+      clearDuelEndTimer();
+      scores.santa = u.scores.santa; scores.grinch = u.scores.grinch;
+      nightWinner = u.nightWinner;
+      match.wins = { santa: u.match.wins.santa, grinch: u.match.wins.grinch };
+      match.over = u.match.over; match.winner = u.match.winner;
+      lastWin = u.lastWin;
+      $$(".score-chip").forEach((c) => c.classList.remove("just-scored"));
+      if (!u.lastWin) { const banner = $("#winBanner"); if (banner) banner.hidden = true; }
+      renderScores();
+      // That point may have moved us to the results/champion screen: go back.
+      if (currentScreen !== u.screen && /^screen-(winner|night|home)$/.test(currentScreen)) showScreen(u.screen);
+      renderMatchBars();
+      if (u.rev && currentScreen === "screen-reverse") {
+        revTurn = u.rev.turn; revSecret = u.rev.secret; revShown = u.rev.shown;
+        revClaim = u.rev.claim; revGuesses = u.rev.guesses;
+        revRender();
+        revSetStatus("Last point undone — tap the right round winner up top.");
+      }
+      if (currentScreen === "screen-wrong") wrongRender("Last point undone — tap the right winner.");
+      if (currentScreen === "screen-timer") timerSetStatus("Last point undone — the round result is back up for grabs.");
+      renderUndo();
+      sfx.pop();
+      return true;
+    }
+    $$("#undoBtn, [data-undo]").forEach((b) => b.addEventListener("click", doUndo));
+    window.partyUndo = { label: () => undoAvailable() ? undoSnap.label : null, run: doUndo };
+
+    $("#winnerHomeBtn").addEventListener("click", goHome);
+    $("#winnerRematchBtn").addEventListener("click", () => {
+      if (lastWin) openGame(lastWin.gameId);
+    });
+    $$("[data-spinner]").forEach((b) => b.addEventListener("click", () => { match.spinner = b.dataset.spinner; renderMatchSetup(); sfx.pop(); }));
+    $$("[data-format]").forEach((b) => b.addEventListener("click", () => {
+      match.format = parseInt(b.dataset.format, 10);
+      match.target = match.format === 5 ? 3 : 2;
+      renderMatchSetup(); sfx.pop();
+    }));
+    $("#matchStartBtn").addEventListener("click", () => {
+      if (!match.gameId) return;
+      match.wins = { santa: 0, grinch: 0 }; match.over = false; match.winner = null;
+      match.target = match.format === 5 ? 3 : 2;
+      showScreen("screen-" + match.gameId);
+      renderMatchBars();
+      // Stop the Timer starts each duel on a fresh round: new target,
+      // no attempts recorded, waiting for a tap on the starting team.
+      if (match.gameId === "reverse" && typeof revResetDuel === "function") revResetDuel();
+      if (match.gameId === "timer" && typeof timerResetRound === "function") {
+        timerResetRound(true);
+        const b = $("#timerStartSanta"); if (b) b.focus();
+      }
+    });
+    $$("[data-round-win]").forEach((b) => b.addEventListener("click", () => awardRound(b.dataset.roundWin)));
+    $$(".match-reset-btn").forEach((b) => b.addEventListener("click", resetMatch));
+
+    function spinWheel() {
+      if (spinning) return;
+      spinning = true;
+      ac(); // warm up sound; returns null harmlessly where WebAudio is missing
+      const btn = $("#spinBtn");
+      btn.disabled = true; btn.textContent = "…";
+      hideWinBanner();
+      $("#upNext").hidden = true;
+      $("#resultLine").textContent = "Round and round she goes…";
+      const idx = rand(GAMES.length);
+      // Segment i's center sits at angle (i*SEG + SEG/2) in wheel coords, 0° = top.
+      // Rotating the whole wheel clockwise by R puts that center under the
+      // triangle when R ≡ -(i*SEG + SEG/2) (mod 360). Add full turns + a little
+      // in-segment jitter so it doesn't stop dead-center every time.
+      const jitter = (Math.random() - 0.5) * (SEG - 14);
+      const targetMod = ((-(idx * SEG + SEG / 2) + jitter) % 360 + 360) % 360;
+      const currentMod = ((wheelRotation % 360) + 360) % 360;
+      let delta = targetMod - currentMod;
+      if (delta < 0) delta += 360;
+      const startRot = wheelRotation;
+      const endRot = wheelRotation + 360 * 5 + delta;
+      wheelRotation = endRot;
+      // Announce the winner from the wheel's actual resting angle, not from
+      // the target we aimed at: whichever sliver ends up under the triangle
+      // is the game, by construction.
+      const restNorm = ((endRot % 360) + 360) % 360;
+      const winnerIdx = Math.floor(((360 - restNorm) % 360) / SEG) % GAMES.length;
+      landedGame = GAMES[winnerIdx];
+      // Animate with requestAnimationFrame and the SVG transform ATTRIBUTE
+      // (rotate(angle, cx, cy) names its own center). The old version relied on
+      // a CSS transition + transform-origin on the <g>, which silently never
+      // animates on some TV browsers and whenever transitions are suppressed —
+      // the wheel just sat there. rAF + attribute rotation works everywhere.
+      const rotor = $("#wheelRotor");
+      rotor.style.transition = "none";
+      rotor.style.transform = "";
+      const DURATION = 5400;
+      const t0 = performance.now();
+      let lastSeg = Math.floor(startRot / SEG);
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / DURATION);
+        const eased = 1 - Math.pow(1 - t, 4); // fast launch, long settle
+        const rot = startRot + (endRot - startRot) * eased;
+        rotor.setAttribute("transform", `rotate(${rot.toFixed(2)} 200 200)`);
+        const seg = Math.floor(rot / SEG);
+        if (seg !== lastSeg) { lastSeg = seg; sfx.tick(); }
+        if (t < 1) { requestAnimationFrame(frame); return; }
+        spinning = false;
+        btn.disabled = false; btn.textContent = "SPIN";
+        $("#resultLine").innerHTML = `It landed on <strong>${landedGame.name}</strong>!`;
+        $("#upName").textContent = landedGame.name;
+        $("#upDesc").textContent = landedGame.desc;
+        $("#upNext").hidden = false;
+        sfx.jingle();
+        $("#playBtn").focus();
+      }
+      requestAnimationFrame(frame);
+    }
+    $("#spinBtn").addEventListener("click", spinWheel);
+    $("#wheelSvg").addEventListener("click", spinWheel);
+    $("#playBtn").addEventListener("click", () => { if (landedGame) openGame(landedGame.id); });
+
+    /* ---------------- shared timer cleanup ---------------- */
+    const liveTimers = new Set();
+    function every(fn, ms) { const id = setInterval(fn, ms); liveTimers.add(id); return id; }
+    function later(fn, ms) { const id = setTimeout(fn, ms); liveTimers.add(id); return id; }
+    function killTimer(id) { clearInterval(id); clearTimeout(id); liveTimers.delete(id); }
+    function cleanupTimers() {
+      liveTimers.forEach((id) => { clearInterval(id); clearTimeout(id); });
+      liveTimers.clear();
+      stopAnyRecording();
+      // Leaving the bomb screen mid-round defuses it: its timers are dead,
+      // so reset its state instead of leaving a "running" bomb behind.
+      if (currentScreen === "screen-bomb" && typeof bombReset === "function") bombReset();
+      // Leaving Stop the Timer mid-run stops its clock too, so a stray
+      // animation frame never keeps counting behind another screen.
+      if (currentScreen === "screen-timer" && typeof timerAbortRun === "function") timerAbortRun();
+    }
+
+    /* ================= MUTED FAST MONEY (SURVEY BATTLE) =================
+       The reel version — NOT a heads-up best-of duel. Two players wear
+       headphones with music blasting so they can't hear each other, the
+       host shows a prompt, and both players answer blind. Scoring is
+       Family Feud survey scoring: every prompt has top survey answers
+       worth points (higher rank = more points), and a player earns the
+       points of the survey answer their answer matches — or 0 for no
+       match. Both players can match the same answer; both score it.
+       The board stays covered until both have answered, then it's
+       revealed and the host taps what each player said. Most points
+       after 5 prompts wins the game point; a tie plays one extra
+       tiebreaker prompt. */
+    const FM_PROMPTS = [
+      { q: "Name something you hang on a Christmas tree", answers: [
+        { t: "Ornaments", pts: 34 }, { t: "Lights", pts: 27 }, { t: "Garland / Tinsel", pts: 18 },
+        { t: "Star Topper", pts: 12 }, { t: "Candy Canes", pts: 9 } ] },
+      { q: "Name something you leave out for Santa", answers: [
+        { t: "Cookies", pts: 38 }, { t: "Milk", pts: 29 }, { t: "Carrots for the Reindeer", pts: 15 },
+        { t: "A Note / Letter", pts: 10 }, { t: "Hot Cocoa", pts: 8 } ] },
+      { q: "Name a Christmas movie everyone has seen", answers: [
+        { t: "Home Alone", pts: 32 }, { t: "Elf", pts: 26 }, { t: "The Grinch", pts: 20 },
+        { t: "A Christmas Story", pts: 13 }, { t: "Christmas Vacation", pts: 9 } ] },
+      { q: "Name something that goes in a stocking", answers: [
+        { t: "Candy", pts: 30 }, { t: "Gift Card", pts: 24 }, { t: "Socks", pts: 19 },
+        { t: "Small Toys", pts: 15 }, { t: "An Orange", pts: 12 } ] },
+      { q: "Name a Christmas song everyone knows", answers: [
+        { t: "Jingle Bells", pts: 31 }, { t: "All I Want for Christmas Is You", pts: 27 },
+        { t: "Rudolph the Red-Nosed Reindeer", pts: 18 }, { t: "Frosty the Snowman", pts: 14 },
+        { t: "Silent Night", pts: 10 } ] },
+      { q: "Name something Santa wears", answers: [
+        { t: "Red Suit", pts: 35 }, { t: "Hat", pts: 26 }, { t: "Boots", pts: 17 },
+        { t: "Big Belt", pts: 12 }, { t: "Gloves", pts: 10 } ] },
+      { q: "Name a food at Christmas dinner", answers: [
+        { t: "Ham", pts: 33 }, { t: "Mashed Potatoes", pts: 24 }, { t: "Pie", pts: 18 },
+        { t: "Green Bean Casserole", pts: 14 }, { t: "Dinner Rolls", pts: 11 } ] },
+      { q: "Name something that jingles", answers: [
+        { t: "Bells", pts: 38 }, { t: "Keys", pts: 22 }, { t: "Coins", pts: 16 },
+        { t: "A Bracelet", pts: 13 }, { t: "A Dog's Collar", pts: 11 } ] },
+      { q: "Name a place you'd see Santa (not the North Pole)", answers: [
+        { t: "The Mall", pts: 34 }, { t: "A Parade", pts: 23 }, { t: "On a Roof / Chimney", pts: 18 },
+        { t: "A Christmas Party", pts: 15 }, { t: "In a Front Yard", pts: 10 } ] },
+      { q: "Name something cold at the North Pole", answers: [
+        { t: "Snow", pts: 36 }, { t: "Ice", pts: 27 }, { t: "The Wind", pts: 17 },
+        { t: "A Frozen Lake", pts: 11 }, { t: "Santa's Toes", pts: 9 } ] },
+      { q: "Name a reindeer besides Rudolph", answers: [
+        { t: "Dasher", pts: 28 }, { t: "Dancer", pts: 22 }, { t: "Prancer", pts: 18 },
+        { t: "Blitzen", pts: 17 }, { t: "Comet", pts: 15 } ] },
+      { q: "Name something you bake at Christmas", answers: [
+        { t: "Cookies", pts: 37 }, { t: "A Gingerbread House", pts: 22 }, { t: "Pie", pts: 18 },
+        { t: "Fruitcake", pts: 13 }, { t: "Brownies", pts: 10 } ] },
+      { q: "Name a Christmas drink", answers: [
+        { t: "Eggnog", pts: 36 }, { t: "Hot Chocolate", pts: 28 }, { t: "Apple Cider", pts: 16 },
+        { t: "Coffee", pts: 12 }, { t: "Punch", pts: 8 } ] },
+      { q: "Name something you do with snow", answers: [
+        { t: "Build a Snowman", pts: 33 }, { t: "Shovel It", pts: 25 }, { t: "Go Sledding", pts: 19 },
+        { t: "Snowball Fight", pts: 13 }, { t: "Make Snow Angels", pts: 10 } ] },
+      { q: "Name a gift that's hard to wrap", answers: [
+        { t: "A Bike", pts: 32 }, { t: "A Basketball", pts: 24 }, { t: "A Plant", pts: 18 },
+        { t: "Wine Bottles", pts: 14 }, { t: "A Stuffed Animal", pts: 12 } ] },
+      { q: "Name a reason you'd return a gift", answers: [
+        { t: "Wrong Size", pts: 34 }, { t: "Already Have One", pts: 26 }, { t: "It's Broken", pts: 18 },
+        { t: "Wrong Color", pts: 13 }, { t: "Just Don't Like It", pts: 9 } ] },
+      { q: "Name a Christmas decoration that goes outside the house", answers: [
+        { t: "Lights", pts: 38 }, { t: "A Wreath", pts: 24 }, { t: "Inflatable Santa", pts: 17 },
+        { t: "Reindeer", pts: 12 }, { t: "A Nativity Scene", pts: 9 } ] },
+      { q: "Name something that melts", answers: [
+        { t: "A Snowman", pts: 30 }, { t: "Ice", pts: 26 }, { t: "A Candle", pts: 20 },
+        { t: "Chocolate", pts: 14 }, { t: "Butter", pts: 10 } ] },
+      { q: "Name something you might find under the tree on Christmas morning", answers: [
+        { t: "Presents", pts: 42 }, { t: "Torn Wrapping Paper", pts: 20 }, { t: "Pine Needles", pts: 15 },
+        { t: "The Cat", pts: 13 }, { t: "An Empty Cookie Plate", pts: 10 } ] },
+      { q: "Name a place families travel to for Christmas", answers: [
+        { t: "Grandma's House", pts: 33 }, { t: "A Cabin in the Mountains", pts: 22 }, { t: "Florida", pts: 18 },
+        { t: "New York City", pts: 15 }, { t: "Back Home / Hometown", pts: 12 } ] }
+    ];
+    let fmDeck = [], fmIdx = 0, fmTotals = { santa: 0, grinch: 0 };
+    let fmPhase = "idle"; // idle | answering | scoring-santa | scoring-grinch | prompt-done
+    let fmPicks = { santa: null, grinch: null }; // survey-answer index each player matched, -1 = no match, -2 = no match but funny (+1)
+    // Answers typed on phones this prompt: { text, name } per team, or null.
+    let fmLocks = { santa: null, grinch: null };
+    function renderFmLocks() {
+      const el = $("#fmLocks");
+      if (!el) return;
+      el.hidden = fmPhase !== "answering";
+      el.innerHTML = "";
+      ["santa", "grinch"].forEach((t, i) => {
+        if (i) el.appendChild(document.createTextNode("  •  "));
+        const s = document.createElement("span");
+        s.className = fmLocks[t] ? "ok" : "wait";
+        s.textContent = `${t === "santa" ? "Santa" : "Grinch"}: ${fmLocks[t] ? "answer locked in ✓" : "waiting on phone…"}`;
+        el.appendChild(s);
+      });
+    }
+
+    function fmSetStatus(msg, cls) {
+      const s = $("#fmStatus");
+      s.innerHTML = msg;
+      s.className = "status-line" + (cls ? " " + cls : "");
+    }
+    function fmRenderTotals() {
+      $("#fmTotalSanta").textContent = fmTotals.santa;
+      $("#fmTotalGrinch").textContent = fmTotals.grinch;
+      $("#fmProgress").textContent = fmPhase === "idle"
+        ? "5 prompts • most points wins"
+        : `Prompt ${Math.min(fmIdx + 1, fmDeck.length)} of ${fmDeck.length} • most points wins`;
+    }
+    function fmRenderButtons() {
+      $("#fmStartBtn").hidden = fmPhase !== "idle";
+      $("#fmRevealBtn").hidden = fmPhase !== "answering";
+      $("#fmPeekBtn").hidden = fmPhase !== "answering";
+      const isLast = fmIdx >= fmDeck.length - 1;
+      const tied = fmTotals.santa === fmTotals.grinch;
+      $("#fmNextBtn").hidden = !(fmPhase === "prompt-done" && (!isLast || tied));
+      $("#fmNextBtn").textContent = isLast && tied ? "Tiebreaker prompt →" : "Next prompt →";
+      $("#fmFinishBtn").hidden = !(fmPhase === "prompt-done" && isLast && !tied);
+      $("#fmScoring").hidden = !(fmPhase === "scoring-santa" || fmPhase === "scoring-grinch");
+    }
+    function fmRenderBoard(revealed) {
+      const board = $("#fmBoard");
+      board.innerHTML = "";
+      if (fmPhase === "idle" || !fmDeck.length) return;
+      const item = fmDeck[fmIdx];
+      item.answers.forEach((a, i) => {
+        const row = document.createElement("div");
+        const bySanta = fmPicks.santa === i, byGrinch = fmPicks.grinch === i;
+        row.className = "fm-row" + (revealed ? "" : " covered")
+          + (bySanta && byGrinch ? " matched-both" : bySanta ? " matched-santa" : byGrinch ? " matched-grinch" : "");
+        let who = "";
+        if (revealed && (bySanta || byGrinch)) {
+          who = `<span class="fm-who ${bySanta && byGrinch ? "" : bySanta ? "santa" : "grinch"}">${bySanta && byGrinch ? "Both!" : bySanta ? "Santa said it" : "Grinch said it"}</span>`;
+        }
+        row.innerHTML = revealed
+          ? `<span class="fm-rank">${i + 1}</span><span class="fm-answer">${a.t}</span>${who}<span class="fm-pts">${a.pts} pts</span>`
+          : `<span class="fm-rank">${i + 1}</span><span class="fm-answer">••••••••</span><span class="fm-pts">? pts</span>`;
+        board.appendChild(row);
+      });
+    }
+    function fmResetToIdle() {
+      fmDeck = []; fmIdx = 0;
+      fmTotals = { santa: 0, grinch: 0 };
+      fmPicks = { santa: null, grinch: null };
+      fmPhase = "idle";
+      fmLocks = { santa: null, grinch: null };
+      renderFmLocks();
+      $("#fmPromptLabel").textContent = "Get those headphones on";
+      $("#fmPrompt").textContent = "Ready when both players are muted!";
+      fmSetStatus("Two players, headphones ready, music loud. The host runs the board from here.");
+      fmRenderTotals(); fmRenderBoard(false); fmRenderButtons();
+    }
+    // The prompt is a secret while players answer: the host mouths it and
+    // the muted players lip-read. It only goes on the TV at the reveal.
+    let fmPeekTimer = null;
+    function fmShowPrompt(visible) {
+      if (fmPeekTimer) { clearTimeout(fmPeekTimer); fmPeekTimer = null; }
+      const item = fmDeck[fmIdx];
+      if (!item) return;
+      const tb = fmIdx >= 5 ? "Tiebreaker — " : "";
+      if (visible) {
+        $("#fmPromptLabel").textContent = tb + "The prompt was";
+        $("#fmPrompt").textContent = item.q;
+      } else {
+        $("#fmPromptLabel").textContent = tb + "Secret prompt — read my lips";
+        $("#fmPrompt").textContent = "🤫 Host, mouth it…";
+      }
+    }
+    function fmPeek() {
+      const item = fmDeck[fmIdx];
+      if (fmPhase !== "answering" || !item) return;
+      $("#fmPromptLabel").textContent = "Host peek — players, look away!";
+      $("#fmPrompt").textContent = item.q;
+      if (fmPeekTimer) clearTimeout(fmPeekTimer);
+      fmPeekTimer = setTimeout(() => { fmPeekTimer = null; if (fmPhase === "answering") fmShowPrompt(false); }, 5000);
+    }
+    function fmBeginPrompt() {
+      fmPicks = { santa: null, grinch: null };
+      fmLocks = { santa: null, grinch: null };
+      fmPhase = "answering";
+      const item = fmDeck[fmIdx];
+      fmShowPrompt(false);
+      fmSetStatus("Headphones ON, music UP. Host: silently MOUTH the prompt (it's on your host phone, or tap Host peek) — both players lip-read it and answer what they think you said. Then reveal the survey.");
+      fmRenderTotals(); fmRenderBoard(false); fmRenderButtons(); renderFmLocks();
+      $("#fmRevealBtn").focus();
+    }
+    function fmShowScoring(team) {
+      fmPhase = team === "santa" ? "scoring-santa" : "scoring-grinch";
+      const title = $("#fmScoringTitle");
+      title.textContent = team === "santa" ? "What did Santa's player say?" : "What did Grinch's player say?";
+      title.className = team;
+      if (fmLocks[team]) {
+        const typed = document.createElement("span");
+        typed.className = "fm-typed";
+        typed.textContent = `📱 ${fmLocks[team].name} typed: “${fmLocks[team].text}”`;
+        title.appendChild(typed);
+      }
+      renderFmLocks();
+      const box = $("#fmScoringOptions");
+      box.innerHTML = "";
+      fmDeck[fmIdx].answers.forEach((a, i) => {
+        const b = document.createElement("button");
+        b.className = "fm-option";
+        b.innerHTML = `${a.t} <span class="pts">+${a.pts}</span>`;
+        b.addEventListener("click", () => fmPickAnswer(team, i));
+        box.appendChild(b);
+      });
+      const none = document.createElement("button");
+      none.className = "fm-option no-match";
+      none.innerHTML = `Not on the board <span class="pts">+0</span>`;
+      none.addEventListener("click", () => fmPickAnswer(team, -1));
+      box.appendChild(none);
+      const funny = document.createElement("button");
+      funny.className = "fm-option no-match";
+      funny.innerHTML = `Not on the board — but FUNNY! <span class="pts">+1</span>`;
+      funny.addEventListener("click", () => fmPickAnswer(team, -2));
+      box.appendChild(funny);
+      fmRenderButtons();
+      const first = box.querySelector("button");
+      if (first) first.focus();
+    }
+    function fmPickAnswer(team, answerIdx) {
+      const item = fmDeck[fmIdx];
+      // -1 = missed the board entirely (+0); -2 = missed the board but the
+      // room judged it funny (+1 consolation point).
+      const pts = answerIdx === -2 ? 1 : answerIdx < 0 ? 0 : item.answers[answerIdx].pts;
+      fmPicks[team] = answerIdx;
+      fmTotals[team] += pts;
+      if (pts > 0) sfx.good(); else sfx.buzz();
+      fmRenderTotals();
+      fmRenderBoard(true);
+      if (team === "santa") {
+        fmSetStatus(answerIdx === -2
+          ? `Santa's answer missed the board — but the room loved it, <strong>+1 for funny!</strong> Now Grinch's answer…`
+          : answerIdx < 0
+          ? `Santa's answer wasn't on the board — no points. Now Grinch's answer…`
+          : `Santa matched “${item.answers[answerIdx].t}” for <strong>+${pts}</strong>! Now what did Grinch's player say?`, pts > 0 ? "good" : "bad");
+        fmShowScoring("grinch");
+        return;
+      }
+      // Both players scored — prompt is done.
+      fmPhase = "prompt-done";
+      const sTxt = fmPicks.santa === -2 ? "no match, but funny (+1)" : fmPicks.santa < 0 ? "no match" : `“${item.answers[fmPicks.santa].t}” (+${item.answers[fmPicks.santa].pts})`;
+      const gTxt = fmPicks.grinch === -2 ? "no match, but funny (+1)" : fmPicks.grinch < 0 ? "no match" : `“${item.answers[fmPicks.grinch].t}” (+${item.answers[fmPicks.grinch].pts})`;
+      const isLast = fmIdx >= fmDeck.length - 1;
+      if (isLast && fmTotals.santa === fmTotals.grinch) {
+        fmSetStatus(`Santa: ${sTxt} • Grinch: ${gTxt}. It's a <strong>${fmTotals.santa}–${fmTotals.grinch} TIE</strong> — one tiebreaker prompt decides it!`, "good");
+      } else if (isLast) {
+        const leader = fmTotals.santa > fmTotals.grinch ? "Santa" : "Grinch";
+        fmSetStatus(`Santa: ${sTxt} • Grinch: ${gTxt}. Final score <strong>${fmTotals.santa}–${fmTotals.grinch}</strong> — ${leader} takes the survey battle! Hit Finish to award the game point.`, "good");
+      } else {
+        fmSetStatus(`Santa: ${sTxt} • Grinch: ${gTxt}. Running total — <strong>Santa ${fmTotals.santa}, Grinch ${fmTotals.grinch}</strong>. Next prompt when the headphones are back on.`, "good");
+      }
+      fmRenderButtons();
+      const nextBtn = !$("#fmFinishBtn").hidden ? $("#fmFinishBtn") : $("#fmNextBtn");
+      if (nextBtn) nextBtn.focus();
+    }
+    function fmFinishGame() {
+      if (fmTotals.santa === fmTotals.grinch) return;
+      const winner = fmTotals.santa > fmTotals.grinch ? "santa" : "grinch";
+      addScore(winner, 1);
+      sfx.jingle();
+      lastWin = { winner, gameId: "fastmoney", format: fmDeck.length, wins: { santa: fmTotals.santa, grinch: fmTotals.grinch }, mode: "points" };
+      if (nightWinner === winner) lastWin.night = true;
+      showWinnerScreen();
+    }
+    $("#fmStartBtn").addEventListener("click", () => {
+      // Shuffle the prompt pool and deal 5 for this battle.
+      const pool = FM_PROMPTS.slice();
+      for (let i = pool.length - 1; i > 0; i--) { const j = rand(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      fmDeck = pool.slice(0, 5);
+      fmIdx = 0;
+      fmTotals = { santa: 0, grinch: 0 };
+      fmBeginPrompt();
+    });
+    $("#fmPeekBtn").addEventListener("click", fmPeek);
+    $("#fmRevealBtn").addEventListener("click", () => {
+      fmShowPrompt(true);
+      fmRenderBoard(true);
+      fmSetStatus("There's the survey! Host: tap the answer each player shouted — “Not on the board” if they missed them all, or “but FUNNY!” if a miss had the room howling (+1).");
+      sfx.pop();
+      fmShowScoring("santa");
+    });
+    $("#fmNextBtn").addEventListener("click", () => {
+      const isLast = fmIdx >= fmDeck.length - 1;
+      if (isLast) {
+        // Tiebreaker: deal one more prompt nobody has played yet.
+        const unused = FM_PROMPTS.filter((p) => !fmDeck.includes(p));
+        if (unused.length) fmDeck.push(pick(unused));
+      }
+      fmIdx++;
+      fmBeginPrompt();
+    });
+    $("#fmFinishBtn").addEventListener("click", fmFinishGame);
+
+    /* ================= REVERSE AUDIO ================= */
+    const REV_WORDS = ["Snowball", "Reindeer", "Jingle Bells", "Mistletoe", "Candy Cane", "North Pole",
+      "Gingerbread", "Snowman", "Stocking", "Hot Cocoa", "Sleigh Ride", "Frosty", "Twinkle", "Presents",
+      "Chimney", "Eggnog", "Tinsel", "Blizzard", "Fruitcake", "Caroling"];
+    let revRecorder = null, revChunks = [], revTarget = null; // 'one' | 'two'
+    let revBlob1 = null, revBlob2 = null, revStream = null, revRecTimer = null;
+
+    function revSetStatus(msg, cls) {
+      const s = $("#revStatus");
+      s.textContent = msg;
+      s.className = "status-line" + (cls ? " " + cls : "");
+    }
+    function stopAnyRecording() {
+      if (revRecorder && revRecorder.state === "recording") { try { revRecorder.stop(); } catch (e) {} }
+      if (revRecTimer) { clearTimeout(revRecTimer); revRecTimer = null; }
+      if (revStream) { revStream.getTracks().forEach((t) => t.stop()); revStream = null; }
+      $$(".rev-step").forEach((s) => s.classList.remove("recording"));
+    }
+    async function revRecord(which) {
+      if (revRecorder && revRecorder.state === "recording") { revRecorder.stop(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        revSetStatus("This browser can't reach a microphone here — open this page on your phone to play Reverse Audio.", "bad");
+        return;
+      }
+      try {
+        revStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        revSetStatus("Microphone permission was blocked. Allow mic access for this page, then try again.", "bad");
+        return;
+      }
+      revTarget = which;
+      revChunks = [];
+      revRecorder = new MediaRecorder(revStream);
+      revRecorder.ondataavailable = (e) => { if (e.data.size) revChunks.push(e.data); };
+      revRecorder.onstop = () => {
+        if (revStream) { revStream.getTracks().forEach((t) => t.stop()); revStream = null; }
+        if (revRecTimer) { clearTimeout(revRecTimer); revRecTimer = null; }
+        $$(".rev-step").forEach((s) => s.classList.remove("recording"));
+        $("#revRec1").textContent = "● Record"; $("#revRec2").textContent = "● Record";
+        const blob = new Blob(revChunks, { type: revRecorder.mimeType || "audio/webm" });
+        if (revTarget === "one") {
+          revBlob1 = blob; revBlob2 = null;
+          $("#revPlayRev1").disabled = false;
+          $("#revRec2").disabled = false;
+          $("#revPlayOrig").disabled = false;
+          $("#revPlayRev2").disabled = true;
+          revSetStatus("Got it! Now hit “Hear it backwards” and study that sound.", "good");
+        } else {
+          revBlob2 = blob;
+          $("#revPlayRev2").disabled = false;
+          revSetStatus("Imitation recorded! Play it backwards — does the room hear the word?", "good");
+        }
+      };
+      revRecorder.start();
+      const stepEl = which === "one" ? $("#revStep1") : $("#revStep2");
+      stepEl.classList.add("recording");
+      (which === "one" ? $("#revRec1") : $("#revRec2")).textContent = "■ Stop";
+      revSetStatus(which === "one" ? "Recording… say the word clearly!" : "Recording… make that backwards noise!");
+      revRecTimer = setTimeout(() => { if (revRecorder && revRecorder.state === "recording") revRecorder.stop(); }, 6000);
+    }
+    async function playBlob(blob, reversed) {
+      if (!blob) return;
+      try {
+        const ctx = ac();
+        const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+        if (!reversed) {
+          const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start();
+          return;
+        }
+        const rev = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+          const srcData = buf.getChannelData(ch), dst = rev.getChannelData(ch);
+          for (let i = 0, j = buf.length - 1; i < buf.length; i++, j--) dst[i] = srcData[j];
+        }
+        const src = ctx.createBufferSource(); src.buffer = rev; src.connect(ctx.destination); src.start();
+      } catch (e) {
+        revSetStatus("Couldn't play that recording back in this browser — try Chrome or Safari on your phone.", "bad");
+      }
+    }
+    $("#revRec1").addEventListener("click", () => revRecord("one"));
+    $("#revRec2").addEventListener("click", () => revRecord("two"));
+    $("#revPlayRev1").addEventListener("click", () => playBlob(revBlob1, true));
+    $("#revPlayRev2").addEventListener("click", () => playBlob(revBlob2, true));
+    $("#revPlayOrig").addEventListener("click", () => playBlob(revBlob1, false));
+    /* The word is a secret: only the recorder's phone (and the host phone)
+       get it, over their private encrypted links. The TV shows it only when
+       the host taps Reveal. Turns alternate Santa/Grinch each round; on the
+       team whose turn it is, one phone claims the recorder role. */
+    let revSecret = pick(REV_WORDS), revShown = false, revTurn = "santa";
+    let revClaim = null;            // { pid, name } — the phone recording this round
+    let revGuesses = [];            // [{ pid, name, team, text }] newest last
+    let revPeekTimer = null;
+    const revNorm = (s) => String(s).toLowerCase().replace(/[^a-z]/g, "");
+    function revRender() {
+      const tl = $("#revTurn");
+      tl.className = "rev-turn " + revTurn;
+      tl.textContent = `${teamLabel(revTurn)}'s turn — ` + (revClaim ? `📱 ${revClaim.name} is recording` : "grab the word on a phone (“I'm recording”)");
+      if (!revPeekTimer) $("#revWord").textContent = revShown ? revSecret : "🤫 Secret word";
+      const gi = $("#revGuessInfo"), gl = $("#revGuesses");
+      gi.hidden = revShown || !revGuesses.length;
+      gi.textContent = `📱 ${revGuesses.length} guess${revGuesses.length === 1 ? "" : "es"} in — reveal when the room's ready`;
+      gl.hidden = !revShown || !revGuesses.length;
+      gl.innerHTML = "";
+      if (revShown) revGuesses.forEach((g) => {
+        const s = document.createElement("span");
+        const right = revNorm(g.text) === revNorm(revSecret);
+        s.className = "rev-guess" + (right ? " right" : "");
+        s.textContent = `${g.name}: ${g.text}${right ? " ✓" : ""}`;
+        gl.appendChild(s);
+      });
+      $("#revRevealBtn").hidden = revShown;
+      $("#revPeekBtn").hidden = revShown;
+    }
+    function revFreshWord(msg) {
+      stopAnyRecording();
+      let w = pick(REV_WORDS);
+      if (w === revSecret) w = pick(REV_WORDS);
+      revSecret = w; revShown = false; revGuesses = [];
+      if (revPeekTimer) { clearTimeout(revPeekTimer); revPeekTimer = null; }
+      revBlob1 = revBlob2 = null;
+      $("#revPlayRev1").disabled = true; $("#revRec2").disabled = true;
+      $("#revPlayRev2").disabled = true; $("#revPlayOrig").disabled = true;
+      revSetStatus(msg || "Fresh word! Recorder: say it, then flip it.");
+      revRender();
+    }
+    function revNextTurn(team) {
+      revTurn = team || otherTeam(revTurn);
+      revClaim = null;
+      revFreshWord(`${teamLabel(revTurn)}'s turn — one phone on ${teamLabel(revTurn)} grabs the secret word.`);
+    }
+    function revResetDuel() { revNextTurn(match.spinner); }
+    $("#revRevealBtn").addEventListener("click", () => { revShown = true; sfx.good(); revRender(); revSetStatus("There's the word! Did the room get it? Tap the round winner up top.", "good"); });
+    $("#revSwitchBtn").addEventListener("click", () => revNextTurn());
+    $("#revPeekBtn").addEventListener("click", () => {
+      $("#revWord").textContent = revSecret;
+      if (revPeekTimer) clearTimeout(revPeekTimer);
+      revPeekTimer = setTimeout(() => { revPeekTimer = null; revRender(); }, 5000);
+    });
+    $("#revNewWord").addEventListener("click", () => {
+      revFreshWord();
+    });
+    revRender();
+
+    /* ================= STOP THE TIMER =================
+       A round is both challengers against the SAME target. Tap the team
+       that starts (Santa or Grinch) and their clock runs — visible for
+       one second, then hidden. Their stop is noted on their card with
+       how far off the target it landed, then the other team goes. Once
+       both stops are in, the game judges the difference itself and
+       awards the round to the closest stop — no manual winner tap.
+       Judging is to the hundredth of a second, exactly what's shown on
+       the cards; an exact tie replays the round on a fresh target. */
+    let timerTargetVal = 5, timerRunning = false, timerStart = 0, timerRaf = null;
+    let timerAttempts = { santa: null, grinch: null }; // { elapsed, diffCs, side }
+    let timerTurn = null;        // team whose clock is running / went last
+    let timerPhase = "choose";   // choose | running | between | judged
+    let timerWinner = null;
+    let timerRunId = 0;          // bumps every run so phones start a fresh stopwatch
+    const timerCardEls = {
+      santa:  { card: "#timerCardSanta",  time: "#timerTimeSanta",  diff: "#timerDiffSanta" },
+      grinch: { card: "#timerCardGrinch", time: "#timerTimeGrinch", diff: "#timerDiffGrinch" }
+    };
+    function timerSetStatus(msg, cls) {
+      const st = $("#timerStatus");
+      st.textContent = msg;
+      st.className = "status-line" + (cls ? " " + cls : "");
+    }
+    function timerDiffText(a) {
+      const d = (a.diffCs / 100).toFixed(2);
+      if (a.diffCs === 0) return "Dead on the target!";
+      return `Off by ${d}s ${a.side}`;
+    }
+    function renderTimerCards() {
+      ["santa", "grinch"].forEach((team) => {
+        const els = timerCardEls[team];
+        const a = timerAttempts[team];
+        $(els.card).classList.toggle("winner", timerWinner === team);
+        if (a) {
+          $(els.time).textContent = a.elapsed.toFixed(2) + "s";
+          $(els.diff).textContent = timerDiffText(a) + (timerWinner === team ? " — closest, wins the round!" : "");
+        } else if (timerRunning && timerTurn === team) {
+          $(els.time).textContent = "• • •";
+          $(els.diff).textContent = "On the clock…";
+        } else if (timerPhase === "between" && timerTurn !== team) {
+          $(els.time).textContent = "—";
+          $(els.diff).textContent = "Up next — beat that stop!";
+        } else {
+          $(els.time).textContent = "—";
+          $(els.diff).textContent = "Waiting to go";
+        }
+      });
+    }
+    function timerShowButtons() {
+      $("#timerStartSanta").hidden = timerPhase !== "choose";
+      $("#timerStartGrinch").hidden = timerPhase !== "choose";
+      $("#timerNew").hidden = timerPhase !== "choose";
+      $("#timerStopBtn").hidden = timerPhase !== "running";
+      $("#timerNextBtn").hidden = !(timerPhase === "between" || timerPhase === "judged");
+    }
+    function timerResetRound(newTarget) {
+      timerRunning = false;
+      if (timerRaf) cancelAnimationFrame(timerRaf);
+      timerRaf = null;
+      if (newTarget) timerTargetVal = Math.round((3.5 + Math.random() * 5.5) * 100) / 100;
+      $("#timerTarget").textContent = timerTargetVal.toFixed(2) + "s";
+      $("#timerDisplay").textContent = "0.00";
+      timerAttempts = { santa: null, grinch: null };
+      timerTurn = null;
+      timerWinner = null;
+      timerPhase = "choose";
+      timerShowButtons();
+      renderTimerCards();
+      timerSetStatus(`Target is ${timerTargetVal.toFixed(2)}s. Who goes first? Tap the team that's starting — Santa or Grinch.`);
+    }
+    function timerAbortRun() {
+      if (!timerRunning) return;
+      timerRunning = false;
+      if (timerRaf) cancelAnimationFrame(timerRaf);
+      timerRaf = null;
+      // Any stop already noted this round stays. If the other team had
+      // already gone, the interrupted team simply retakes its turn;
+      // otherwise we're back to choosing who starts.
+      const doneTeam = timerAttempts[otherTeam(timerTurn)] ? otherTeam(timerTurn) : null;
+      if (doneTeam) {
+        timerTurn = doneTeam;
+        timerPhase = "between";
+        const next = otherTeam(timerTurn);
+        const nb = $("#timerNextBtn");
+        nb.textContent = `${teamLabel(next)}'s turn — start the timer`;
+        nb.className = "btn btn-big " + (next === "santa" ? "btn-red" : "btn-green");
+        timerSetStatus(`${teamLabel(doneTeam)}'s stop is noted. ${teamLabel(next)} still has to go on the ${timerTargetVal.toFixed(2)}s target.`);
+      } else {
+        timerTurn = null;
+        timerPhase = "choose";
+        timerSetStatus(`Target is ${timerTargetVal.toFixed(2)}s. Who goes first? Tap the team that's starting — Santa or Grinch.`);
+      }
+      timerShowButtons();
+      renderTimerCards();
+    }
+    function timerLoop() {
+      const elapsed = (performance.now() - timerStart) / 1000;
+      $("#timerDisplay").textContent = elapsed < 1 ? elapsed.toFixed(2) : "• • •";
+      if (timerRunning) timerRaf = requestAnimationFrame(timerLoop);
+    }
+    function startTimerFor(team) {
+      if (timerRunning || match.over || timerAttempts[team]) return;
+      timerTurn = team;
+      timerPhase = "running";
+      timerRunning = true;
+      timerRunId++;
+      timerStart = performance.now();
+      $("#timerDisplay").textContent = "0.00";
+      timerShowButtons();
+      renderTimerCards();
+      timerSetStatus(`${teamLabel(team)} is on the clock! The timer hides after one second — hit STOP as close to ${timerTargetVal.toFixed(2)}s as you can.`);
+      sfx.pop();
+      $("#timerStopBtn").focus();
+      timerLoop();
+    }
+    function judgeTimerRound() {
+      const s = timerAttempts.santa, g = timerAttempts.grinch;
+      timerPhase = "judged";
+      const nb = $("#timerNextBtn");
+      if (s.diffCs === g.diffCs) {
+        timerWinner = null;
+        renderTimerCards();
+        nb.textContent = "Dead tie! Replay the round — new target";
+        nb.className = "btn btn-gold btn-big";
+        timerShowButtons();
+        timerSetStatus(`Unbelievable — both stopped ${(s.diffCs / 100).toFixed(2)}s off the target. Nobody takes the round; replay it on a fresh target.`, "bad");
+        sfx.buzz();
+        nb.focus();
+        return;
+      }
+      const winner = s.diffCs < g.diffCs ? "santa" : "grinch";
+      timerWinner = winner;
+      renderTimerCards();
+      const over = awardRound(winner);
+      const verdict = `${teamLabel(winner)} wins the round! Santa stopped at ${s.elapsed.toFixed(2)}s (off by ${(s.diffCs / 100).toFixed(2)}s), Grinch at ${g.elapsed.toFixed(2)}s (off by ${(g.diffCs / 100).toFixed(2)}s) — closest to ${timerTargetVal.toFixed(2)}s takes it.`;
+      if (over) {
+        timerShowButtons();
+        nb.hidden = true;
+        timerSetStatus(verdict + ` That clinches the duel — ${teamLabel(winner)} takes the game point!`, "good");
+      } else {
+        nb.textContent = "Next round — new target";
+        nb.className = "btn btn-gold btn-big";
+        timerShowButtons();
+        timerSetStatus(verdict, "good");
+        nb.focus();
+      }
+    }
+    // elapsedOverride: a phone's own stopwatch reading (seconds). Phones
+    // time the run locally so network lag never touches the result.
+    function stopTimer(elapsedOverride) {
+      if (!timerRunning || !timerTurn) return;
+      timerRunning = false;
+      if (timerRaf) cancelAnimationFrame(timerRaf);
+      timerRaf = null;
+      const team = timerTurn;
+      const elapsed = typeof elapsedOverride === "number" ? elapsedOverride : (performance.now() - timerStart) / 1000;
+      const diffCs = Math.round(Math.abs(elapsed - timerTargetVal) * 100);
+      timerAttempts[team] = {
+        elapsed,
+        diffCs,
+        side: elapsed < timerTargetVal ? "early" : elapsed > timerTargetVal ? "late" : ""
+      };
+      $("#timerDisplay").textContent = elapsed.toFixed(2);
+      const other = otherTeam(team);
+      if (!timerAttempts[other]) {
+        timerPhase = "between";
+        renderTimerCards();
+        const nb = $("#timerNextBtn");
+        nb.textContent = `${teamLabel(other)}'s turn — start the timer`;
+        nb.className = "btn btn-big " + (other === "santa" ? "btn-red" : "btn-green");
+        timerShowButtons();
+        const a = timerAttempts[team];
+        timerSetStatus(
+          `${teamLabel(team)} stopped at ${elapsed.toFixed(2)}s — ${timerDiffText(a).toLowerCase()}. Noted! Now ${teamLabel(other)} goes on the same ${timerTargetVal.toFixed(2)}s target and has to land closer.`,
+          diffCs <= 15 ? "good" : ""
+        );
+        if (diffCs <= 5) sfx.jingle(); else if (diffCs <= 15) sfx.good(); else sfx.pop();
+        nb.focus();
+      } else {
+        judgeTimerRound();
+      }
+    }
+    $("#timerStartSanta").addEventListener("click", () => startTimerFor("santa"));
+    $("#timerStartGrinch").addEventListener("click", () => startTimerFor("grinch"));
+    $("#timerStopBtn").addEventListener("click", stopTimer);
+    $("#timerNextBtn").addEventListener("click", () => {
+      if (timerPhase === "between") startTimerFor(otherTeam(timerTurn));
+      else if (timerPhase === "judged") {
+        timerResetRound(true);
+        $("#timerStartSanta").focus();
+      }
+    });
+    $("#timerNew").addEventListener("click", () => {
+      if (timerPhase !== "choose") return;
+      timerResetRound(true);
+      sfx.pop();
+    });
+    // Resetting the duel also clears the round: fresh target, no stops noted.
+    $("#screen-timer .match-reset-btn").addEventListener("click", () => timerResetRound(true));
+    timerResetRound(true);
+
+    /* ================= PASS THE BOMB ================= */
+    const BOMB_PROMPTS = ["a Christmas movie", "one of Santa's reindeer", "a Christmas song", "something red",
+      "a gift you'd love to get", "something at the North Pole", "a Christmas dinner food", "a word for snow",
+      "something that jingles", "an elf's job", "a Christmas decoration", "something you hang on the tree",
+      "a winter sport", "something warm to drink", "a character from a Christmas story"];
+    let bombRunning = false, bombBoomId = null, bombTickId = null, bombStartT = 0, bombDur = 0, bombPassCount = 0;
+    function bombReset() {
+      bombRunning = false;
+      if (bombBoomId) killTimer(bombBoomId);
+      if (bombTickId) killTimer(bombTickId);
+      bombBoomId = bombTickId = null;
+      bombPassCount = 0;
+      const ball = $("#bombBall");
+      ball.className = "bomb-ball";
+      $("#bombFace").textContent = "TICK…";
+      $("#bombStatus").textContent = "Nobody knows if it's 20 seconds or 45. That's the fun part.";
+      $("#bombStatus").className = "status-line";
+      $("#bombPasses").textContent = "";
+      $("#bombStart").disabled = false;
+      $("#bombStart").textContent = "Start the bomb";
+      $("#bombPass").disabled = true;
+    }
+    function bombExplode() {
+      if (!bombRunning) return;
+      bombRunning = false;
+      if (bombTickId) killTimer(bombTickId);
+      const ball = $("#bombBall");
+      ball.className = "bomb-ball blown";
+      $("#bombFace").textContent = "BOOM!";
+      const st = $("#bombStatus");
+      st.textContent = "BOOM! Whoever's holding it loses this round — tap the OTHER challenger as round winner up top.";
+      st.className = "status-line bad";
+      $("#bombPasses").textContent = `It survived ${bombPassCount} pass${bombPassCount === 1 ? "" : "es"} before it blew.`;
+      $("#bombPass").disabled = true;
+      $("#bombStart").disabled = false;
+      $("#bombStart").textContent = "Go again";
+      sfx.buzz();
+      setTimeout(() => sfx.buzz(), 250);
+    }
+    $("#bombStart").addEventListener("click", () => {
+      bombReset();
+      bombRunning = true;
+      bombDur = 20000 + Math.random() * 25000; // secret fuse: 20–45 seconds
+      bombStartT = performance.now();
+      $("#bombBall").className = "bomb-ball ticking";
+      $("#bombFace").textContent = "TICK…";
+      $("#bombStatus").textContent = "It's live! Answer the prompt, then PASS IT — tap “Passed it!” as it changes hands.";
+      $("#bombStatus").className = "status-line";
+      $("#bombPrompt").textContent = pick(BOMB_PROMPTS);
+      $("#bombStart").disabled = true;
+      $("#bombPass").disabled = false;
+      $("#bombPass").focus();
+      let lastTickSec = -1;
+      bombTickId = every(() => {
+        const elapsed = performance.now() - bombStartT;
+        const frac = elapsed / bombDur;
+        const ball = $("#bombBall");
+        if (frac > 0.7) ball.className = "bomb-ball danger";
+        // tick once per second early on, twice a second as the fuse runs down
+        const beat = frac > 0.7 ? Math.floor(elapsed / 400) : Math.floor(elapsed / 800);
+        if (beat !== lastTickSec) { lastTickSec = beat; sfx.tick(); }
+      }, 100);
+      bombBoomId = later(bombExplode, bombDur);
+    });
+    $("#bombPass").addEventListener("click", () => {
+      if (!bombRunning) return;
+      bombPassCount++;
+      let p = pick(BOMB_PROMPTS);
+      if (p === $("#bombPrompt").textContent) p = pick(BOMB_PROMPTS);
+      $("#bombPrompt").textContent = p;
+      $("#bombPasses").textContent = `Passed ${bombPassCount} time${bombPassCount === 1 ? "" : "s"}… still ticking.`;
+      sfx.pop();
+    });
+    $("#bombReset").addEventListener("click", bombReset);
+
+    /* ================= 5-SECOND RULE ================= */
+    const FIVE_CARDS = ["Name 3 reindeer", "Name 3 Christmas movies", "Name 3 things that are red",
+      "Name 3 toppings for hot chocolate", "Name 3 winter sports", "Name 3 things that jingle",
+      "Name 3 Christmas songs", "Name 3 things you'd find in a stocking", "Name 3 of Santa's snacks",
+      "Name 3 things at the North Pole", "Name 3 Christmas party foods", "Name 3 gifts for a 5-year-old",
+      "Name 3 words for snow", "Name 3 elves' jobs", "Name 3 things you hang up at Christmas"];
+    let fiveRunning = false, fiveRaf = null, fiveStartT = 0, fiveRunId = 0;
+    const RING_C = 553;
+    function fiveReset() {
+      fiveRunning = false;
+      if (fiveRaf) cancelAnimationFrame(fiveRaf);
+      $("#fiveRing").style.strokeDashoffset = "0";
+      $("#fiveRing").style.stroke = "var(--gold-bright)";
+      $("#fiveNum").textContent = "5";
+      $("#fiveStart").textContent = "Start";
+    }
+    $("#fiveNext").addEventListener("click", () => {
+      fiveReset();
+      let c = pick(FIVE_CARDS);
+      if (c === $("#fivePrompt").textContent) c = pick(FIVE_CARDS);
+      $("#fivePrompt").textContent = c;
+      $("#fiveStatus").textContent = "Hit start, then shout all three before the ring runs out.";
+      $("#fiveStatus").className = "status-line";
+    });
+    $("#fiveStart").addEventListener("click", () => {
+      if (fiveRunning) { fiveReset(); $("#fiveStatus").textContent = "Stopped. Hit Start to run it again."; return; }
+      fiveRunning = true;
+      fiveRunId++;
+      fiveStartT = performance.now();
+      $("#fiveStart").textContent = "Stop";
+      $("#fiveStatus").textContent = "GO! Shout them out!";
+      let lastWhole = 5;
+      const step = () => {
+        if (!fiveRunning) return;
+        const left = 5 - (performance.now() - fiveStartT) / 1000;
+        if (left <= 0) {
+          fiveRunning = false;
+          $("#fiveRing").style.strokeDashoffset = String(RING_C);
+          $("#fiveNum").textContent = "0";
+          $("#fiveStart").textContent = "Start";
+          $("#fiveStatus").textContent = "TIME! Did they get all 3? If they did, tap them as round winner up top — if not, the round goes to the other challenger.";
+          $("#fiveStatus").className = "status-line bad";
+          sfx.buzz();
+          return;
+        }
+        $("#fiveRing").style.strokeDashoffset = String(RING_C * (1 - left / 5));
+        const whole = Math.ceil(left);
+        $("#fiveNum").textContent = whole;
+        if (whole !== lastWhole) { lastWhole = whole; if (whole <= 3) sfx.tick(); }
+        fiveRaf = requestAnimationFrame(step);
+      };
+      step();
+    });
+
+    /* ================= FINISH THE LYRIC ================= */
+    const LYRICS = [
+      { line: "Jingle bells, jingle bells, jingle all the ___", answer: "way" },
+      { line: "I'm dreaming of a white ___", answer: "Christmas" },
+      { line: "Rudolph the red-nosed reindeer had a very shiny ___", answer: "nose" },
+      { line: "Frosty the Snowman was a jolly happy ___", answer: "soul" },
+      { line: "Deck the halls with boughs of ___", answer: "holly" },
+      { line: "Silent night, holy night — all is calm, all is ___", answer: "bright" },
+      { line: "Rockin' around the Christmas ___", answer: "tree" },
+      { line: "We wish you a Merry Christmas and a Happy ___", answer: "New Year" },
+      { line: "Dashing through the snow, in a one-horse open ___", answer: "sleigh" },
+      { line: "Grandma got run over by a ___", answer: "reindeer" }
+    ];
+    let lyricIdx = -1, lyricShown = false;
+    let lyricBuzz = null; // { team, name } — first phone to hit BUZZ this song
+    function renderLyricBuzz() {
+      const el = $("#lyricBuzz");
+      if (!el) return;
+      el.hidden = !lyricBuzz;
+      el.textContent = lyricBuzz ? `🔔 ${lyricBuzz.name} (${teamLabel(lyricBuzz.team)}) buzzed in first!` : "";
+    }
+    function lyricRender() {
+      const item = LYRICS[lyricIdx];
+      $("#lyricLine").innerHTML = lyricShown
+        ? item.line.replace("___", `<span class="lyric-answer">${item.answer}</span>`)
+        : item.line.replace("___", `<span class="lyric-blank">?&nbsp;?&nbsp;?</span>`);
+      $("#lyricStatus").textContent = lyricShown ? "That's the word! Tap whoever shouted it first as round winner up top." : "";
+      $("#lyricStatus").className = "status-line" + (lyricShown ? " good" : "");
+    }
+    $("#lyricNext").addEventListener("click", () => {
+      lyricIdx = (lyricIdx + 1 + rand(3)) % LYRICS.length;
+      lyricShown = false;
+      lyricBuzz = null; renderLyricBuzz();
+      lyricRender();
+    });
+    $("#lyricReveal").addEventListener("click", () => {
+      if (lyricIdx < 0) $("#lyricNext").click();
+      lyricShown = true;
+      lyricRender();
+      sfx.good();
+    });
+    lyricIdx = rand(LYRICS.length); lyricRender();
+
+    /* ================= WRONG ANSWERS ONLY ================= */
+    const WRONG_PROMPTS = [
+      "Name a letter of the alphabet",
+      "What's 9 × 10?",
+      "What color is the sky?",
+      "Name an animal that barks",
+      "How many days are in a week?",
+      "Name a shape with four sides",
+      "What's the opposite of hot?",
+      "Name something you wear on your feet",
+      "How many legs does a spider have?",
+      "What's 5 + 5?",
+      "Name a fruit that's red",
+      "What sound does a cow make?",
+      "Name a day of the week",
+      "How many wheels does a bicycle have?",
+      "Name something that flies",
+      "Name one of Santa's reindeer",
+      "What color is Rudolph's nose?",
+      "How many days of Christmas are there in the song?",
+      "Name something that goes on top of a Christmas tree",
+      "What does Santa ride in?"
+    ];
+    let wrongCur = "";
+    function wrongPromptNext() {
+      let p = pick(WRONG_PROMPTS);
+      if (p === wrongCur) p = pick(WRONG_PROMPTS);
+      wrongCur = p;
+      $("#wrongPrompt").textContent = p;
+    }
+    function wrongRender(msg, cls) {
+      const st = $("#wrongStatus");
+      if (msg !== undefined) { st.textContent = msg; st.className = "status-line" + (cls ? " " + cls : ""); }
+      $("#wrongSantaBtn").disabled = match.over;
+      $("#wrongGrinchBtn").disabled = match.over;
+    }
+    function wrongBank(team) {
+      if (match.over) return;
+      const label = team === "santa" ? "Team Santa" : "Team Grinch";
+      const over = awardRound(team);
+      if (over) {
+        wrongRender(`${label} takes the duel — gloriously wrong to the end! The game point is on the scoreboard.`, "good");
+        return;
+      }
+      wrongPromptNext();
+      wrongRender(`${label} wins that round — ${match.wins[team]} of ${match.target} needed. Next prompt, next challenger's turn!`, "good");
+    }
+    $("#wrongSantaBtn").addEventListener("click", () => wrongBank("santa"));
+    $("#wrongGrinchBtn").addEventListener("click", () => wrongBank("grinch"));
+    $("#wrongRightBtn").addEventListener("click", () => {
+      if (match.over) return;
+      sfx.buzz();
+      wrongPromptNext();
+      wrongRender("That was actually right — no round won! Fresh prompt. Keep it wrong this time.", "bad");
+    });
+    $("#wrongSkipBtn").addEventListener("click", () => {
+      wrongPromptNext();
+      wrongRender("Skipped. New prompt — wrong answers only.");
+    });
+    wrongPromptNext();
+    wrongRender();
+
+    renderScores();
+    renderMatchBars();
+    window.addEventListener("load", () => { const b = $("#spinBtn"); if (b) b.focus(); });
+    </script>
+    <script src="host.js"></script>
+  </body>
+</html>

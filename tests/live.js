@@ -1,0 +1,48 @@
+const { chromium } = require('playwright');
+const SS = require('path').join(__dirname, 'shots') + '/';
+const SITE = 'https://christmas-eve-party-wheel.netlify.app';
+const errs = [];
+(async () => {
+  const b = await chromium.launch();
+  const mk = async (w, h) => { const c = await b.newContext({ viewport: { width: w, height: h } }); return c.newPage(); };
+  const tv = await mk(1280, 720);
+  tv.on('pageerror', e => errs.push('TV: ' + e.message));
+  tv.on('console', m => { if (m.type() === 'error' && !/fonts/.test(m.text())) errs.push('TVc: ' + m.text()); });
+  await tv.goto(SITE + '/tv#hatch_target=tv');
+  await tv.waitForFunction(() => /Live/.test(document.getElementById('netText').textContent), null, { timeout: 20000 });
+  const room = await tv.evaluate(() => PartyHost.room);
+  console.log('TV live, room', room, 'net:', await tv.textContent('#netText'));
+  async function phone(name, team) {
+    const p = await mk(390, 780);
+    p.on('pageerror', e => errs.push(name + ': ' + e.message));
+    await p.goto(SITE + '/?room=' + room);
+    await p.fill('#nameInput', name); await p.click(`.team-btn.${team}`); await p.click('#setupGo');
+    return p;
+  }
+  const A = await phone('Ann', 'santa'), B = await phone('Bob', 'grinch');
+  await tv.waitForFunction(() => /Bob/.test(document.getElementById('lobbyGrinch').textContent) && /Ann/.test(document.getElementById('lobbySanta').textContent), null, { timeout: 15000 });
+  console.log('TV lobby got both phones');
+  await A.waitForSelector('[data-act=spin]', { timeout: 15000 });
+  const t0 = Date.now();
+  await A.click('[data-act=spin]');
+  await tv.waitForFunction(() => spinning, null, { timeout: 10000 });
+  console.log('phone->TV spin latency ~', Date.now() - t0, 'ms');
+  await tv.waitForTimeout(6000);
+  await tv.evaluate(() => openGame('timer')); await tv.click('#matchStartBtn');
+  await A.waitForSelector('[data-act=timerStart]', { timeout: 10000 });
+  await A.click('[data-act=timerStart]');
+  await A.waitForSelector('[data-act=timerStop]:not([disabled])', { timeout: 10000 });
+  await A.waitForTimeout(1200);
+  await A.dispatchEvent('[data-act=timerStop]', 'pointerdown');
+  await B.waitForSelector('[data-act=timerNext]', { timeout: 10000 });
+  await B.click('[data-act=timerNext]');
+  await B.waitForSelector('[data-act=timerStop]:not([disabled])', { timeout: 10000 });
+  await B.waitForTimeout(2000);
+  await B.dispatchEvent('[data-act=timerStop]', 'pointerdown');
+  await tv.waitForFunction(() => timerPhase === 'judged', null, { timeout: 10000 });
+  console.log('TV judged:', await tv.textContent('#timerStatus'));
+  await tv.screenshot({ path: SS + 'live-tv.png' });
+  await B.screenshot({ path: SS + 'live-phone.png' });
+  console.log('ERRORS:', errs.length ? errs.join('\n') : 'none');
+  await b.close();
+})().catch(e => { console.log('FAIL', e.message, '\nERRORS:', errs.join('\n')); process.exit(1); });

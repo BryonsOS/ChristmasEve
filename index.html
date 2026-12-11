@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b1f14" />
+    <title>Christmas Eve Party Wheel — Join</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+    <script src="vendor/supabase.js"></script>
+    <script src="vendor/nacl.min.js"></script>
+    <script src="net.js"></script>
+    <style>
+      :root {
+        --bg: #0b1f14; --bg-deep: #07160d; --panel: #14301f; --panel-edge: #26503a;
+        --ink: #f3ecd9; --ink-soft: #b9cdb4; --red: #c8373d; --red-bright: #ef6a6a;
+        --green: #2a8a50; --green-bright: #57c984; --gold: #e8b93c; --gold-bright: #ffd75e;
+        --cream: #fff8e7; --shadow: 0 10px 30px rgba(0,0,0,.45); --radius: 18px;
+        --team: var(--gold-bright);
+      }
+      body.team-santa { --team: var(--red-bright); }
+      body.team-grinch { --team: var(--green-bright); }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif; color: var(--ink);
+        background: radial-gradient(900px 600px at 50% -10%, var(--bg) 0%, var(--bg-deep) 100%);
+        min-height: 100dvh; overscroll-behavior: none;
+        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      }
+      h1, h2, h3 { font-family: "Mountains of Christmas", "Nunito", cursive; margin: 0; }
+      p { margin: 0; }
+      button, input { font: inherit; color: inherit; }
+      button { cursor: pointer; border: none; background: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+      .wrap { max-width: 520px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: .9rem; min-height: 100dvh; }
+      .card { background: var(--panel); border: 2px solid var(--panel-edge); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem 1.1rem; }
+      .center { text-align: center; }
+      .soft { color: var(--ink-soft); font-weight: 700; }
+      .label { font-size: .78rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+      .title { font-size: 2.6rem; line-height: 1.05; text-align: center; }
+      .btn {
+        display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%;
+        min-height: 3.4rem; border-radius: 999px; font-weight: 900; font-size: 1.15rem;
+        padding: .6rem 1.2rem; box-shadow: var(--shadow); transition: transform .06s;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn:disabled { opacity: .4; box-shadow: none; }
+      .btn-gold { background: var(--gold-bright); color: #3a2a00; }
+      .btn-red { background: var(--red); color: #fff; }
+      .btn-green { background: var(--green); color: #fff; }
+      .btn-ghost { background: var(--panel); border: 2px solid var(--panel-edge); }
+      .btn-team { background: var(--team); color: #14130b; }
+      .mega {
+        width: 100%; aspect-ratio: 1.25; max-height: 46vh; border-radius: 28px; font-size: 3.2rem; font-weight: 900;
+        letter-spacing: .04em; box-shadow: 0 10px 0 rgba(0,0,0,.35), var(--shadow);
+      }
+      .mega:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.35), var(--shadow); }
+      input[type=text] {
+        width: 100%; min-height: 3.4rem; border-radius: 14px; border: 2px solid var(--panel-edge);
+        background: var(--bg-deep); padding: .6rem 1rem; font-size: 1.25rem; font-weight: 800; outline: none;
+      }
+      input[type=text]:focus { border-color: var(--gold-bright); }
+      .code-input { text-align: center; font-size: 2.4rem !important; letter-spacing: .3em; text-transform: uppercase; }
+      .err { color: var(--red-bright); font-weight: 800; text-align: center; min-height: 1.3em; }
+      .team-pick { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+      .team-btn {
+        border: 3px solid var(--panel-edge); border-radius: 18px; padding: .9rem .5rem; background: var(--bg-deep);
+        font-weight: 900; font-size: 1.15rem; display: flex; flex-direction: column; align-items: center; gap: .2rem;
+      }
+      .team-btn .emoji { font-size: 2rem; }
+      .team-btn small { color: var(--ink-soft); font-weight: 800; }
+      .team-btn.sel.santa { border-color: var(--red-bright); background: rgba(239,106,106,.15); }
+      .team-btn.sel.grinch { border-color: var(--green-bright); background: rgba(87,201,132,.15); }
+      .linkish { color: var(--ink-soft); font-weight: 800; text-decoration: underline; text-align: center; font-size: .95rem; padding: .4rem; }
+      /* game header */
+      .head { display: flex; align-items: center; gap: .5rem; justify-content: space-between; }
+      .me { display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; padding: .3rem .8rem; border: 2px solid var(--team); font-weight: 900; max-width: 55%; }
+      .me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .room-tag { font-weight: 900; color: var(--ink-soft); font-size: .9rem; display: inline-flex; align-items: center; gap: .35rem; }
+      .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--gold-bright); display: inline-block; }
+      .dot.live { background: var(--green-bright); } .dot.offline { background: var(--red-bright); }
+      .scorebar { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+      .sc { border-radius: 14px; padding: .35rem .7rem; background: var(--panel); border: 2px solid var(--panel-edge); display: flex; justify-content: space-between; align-items: center; font-weight: 900; }
+      .sc.santa { color: var(--red-bright); } .sc.grinch { color: var(--green-bright); }
+      .sc b { color: var(--ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+      .sc small { color: var(--ink-soft); font-size: .8rem; }
+      .duel { display: flex; justify-content: center; gap: .9rem; align-items: center; font-weight: 900; font-size: .95rem; }
+      .duel .santa { color: var(--red-bright); } .duel .grinch { color: var(--green-bright); }
+      .pips { display: inline-flex; gap: .2rem; vertical-align: middle; }
+      .pip { width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid currentColor; display: inline-block; }
+      .pip.on { background: currentColor; }
+      .view { display: flex; flex-direction: column; gap: .9rem; flex: 1; }
+      .game-name { font-size: 2.1rem; text-align: center; line-height: 1.05; }
+      .prompt { font-size: 1.6rem; font-weight: 900; line-height: 1.25; text-align: center; }
+      .big-time { font-size: 4.6rem; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; line-height: 1; }
+      .status { text-align: center; color: var(--ink-soft); font-weight: 800; }
+      .pill { display: inline-block; border-radius: 999px; padding: .2rem .8rem; font-weight: 900; background: var(--bg-deep); border: 2px solid var(--panel-edge); }
+      .ok { color: var(--green-bright); } .bad { color: var(--red-bright); }
+      .board { display: flex; flex-direction: column; gap: .35rem; }
+      .row { display: flex; gap: .6rem; align-items: center; background: var(--bg-deep); border: 2px solid var(--panel-edge); border-radius: 12px; padding: .35rem .7rem; font-weight: 900; }
+      .row .rk { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--gold-bright); color: #3a2a00; display: grid; place-items: center; flex: none; }
+      .row .an { flex: 1; } .row .pt { color: var(--gold); }
+      .row.hit-santa { border-color: var(--red-bright); } .row.hit-grinch { border-color: var(--green-bright); } .row.hit-both { border-color: var(--gold-bright); }
+      .bomb { width: 170px; height: 170px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; color: #fff;
+        background: radial-gradient(circle at 35% 30%, var(--red-bright), var(--red) 72%); border: 6px solid var(--gold-bright);
+        font-family: "Mountains of Christmas", cursive; font-size: 2rem; }
+      .bomb.tick { animation: pulse .9s ease-in-out infinite; }
+      .bomb.danger { animation: shake .28s ease-in-out infinite; background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--red) 75%); }
+      .bomb.blown { background: radial-gradient(circle at 35% 30%, #6b6b6b, #2e2e2e 75%); border-color: #9a9a9a; }
+      @keyframes pulse { 50% { transform: scale(1.07); } }
+      @keyframes shake { 25% { transform: translateX(-4px) rotate(-2deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+      .spinning-emoji { font-size: 4rem; text-align: center; display: block; animation: spin 1s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .ring { width: 170px; height: 170px; margin: 0 auto; position: relative; }
+      .ring svg { transform: rotate(-90deg); }
+      .ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3.6rem; font-weight: 900; }
+      .remote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+      .remote-grid .btn { font-size: 1rem; min-height: 3.2rem; border-radius: 16px; padding: .5rem .6rem; line-height: 1.15; }
+      .remote-grid .btn.wide { grid-column: 1 / -1; }
+      .host-team { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+      .host-team-btn { min-height: 4.4rem; font-size: 1.15rem; border-radius: 18px; line-height: 1.15; padding: .5rem .6rem; }
+      .host-main { display: flex; flex-direction: column; gap: .55rem; }
+      .host-main .btn { min-height: 3.4rem; line-height: 1.2; }
+      .host-scores { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+      .host-score { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; align-items: center; background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 16px; padding: .5rem; }
+      .host-score > span { grid-column: 1 / -1; text-align: center; font-weight: 900; }
+      .host-score.santa > span { color: var(--red-bright); } .host-score.grinch > span { color: var(--green-bright); }
+      .host-score b { color: var(--ink); font-size: 1.3rem; }
+      .host-adj { min-height: 2.8rem; font-size: 1.1rem; box-shadow: none; }
+      .host-util { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; margin-top: .3rem; padding-top: .7rem; border-top: 2px dashed var(--panel-edge); }
+      .host-small { width: auto; flex: 1 1 auto; min-height: 2.6rem; font-size: .9rem; padding: .3rem .9rem; box-shadow: none; }
+      .lyric-blank { color: var(--gold); border-bottom: 4px dashed var(--gold); padding: 0 .3em; }
+      .lyric-answer { color: var(--green-bright); }
+      .rec-on { animation: pulse 1s ease-in-out infinite; }
+      .spacer { flex: 1; }
+      .toast { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--gold-bright); color: #3a2a00; font-weight: 900; border-radius: 999px; padding: .5rem 1.2rem; box-shadow: var(--shadow); z-index: 10; }
+          .host-undo { width: 100%; margin: .2rem 0 .6rem; background: #fff3c4; color: #5a3b00; border: 2px solid #e0b83c; font-weight: 800; }
+    </style>
+  </head>
+  <body>
+    <!-- 1. enter the room code -->
+    <section class="wrap" id="scrJoin" hidden>
+      <div class="spacer"></div>
+      <h1 class="title">Christmas Eve<br />Party Wheel</h1>
+      <div class="card" style="display:flex; flex-direction:column; gap:.7rem">
+        <label class="label center" for="codeInput">Room code from the TV</label>
+        <input type="text" id="codeInput" class="code-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" />
+        <button class="btn btn-gold" id="codeGo">Join →</button>
+        <p class="err" id="codeErr"></p>
+      </div>
+      <div class="spacer"></div>
+      <a class="linkish" href="tv.html" id="hostLink">Hosting? Open the TV screen →</a>
+    </section>
+
+    <!-- 2. name + team -->
+    <section class="wrap" id="scrSetup" hidden>
+      <div class="spacer"></div>
+      <div class="center"><span class="label">Room</span> <span class="pill" id="setupRoom">····</span></div>
+      <div class="card" style="display:flex; flex-direction:column; gap:.8rem">
+        <label class="label" for="nameInput">Your name</label>
+        <input type="text" id="nameInput" maxlength="20" autocomplete="nickname" placeholder="e.g. Aunt Linda" />
+        <span class="label">Pick your team</span>
+        <div class="team-pick">
+          <button class="team-btn santa" data-team="santa"><span class="emoji">🎅</span>Team Santa<small id="cntSanta"></small></button>
+          <button class="team-btn grinch" data-team="grinch"><span class="emoji">💚</span>Team Grinch<small id="cntGrinch"></small></button>
+        </div>
+        <button class="btn btn-gold" id="setupGo">Join the party →</button>
+        <p class="err" id="setupErr"></p>
+      </div>
+      <button class="linkish" id="remoteToggle">🎩 I'm the host — log in</button>
+      <div class="card" id="remoteBox" hidden style="display:flex; flex-direction:column; gap:.6rem">
+        <label class="label" for="pinInput">Host PIN — tap “Show host PIN” on the TV's join screen</label>
+        <p class="soft" style="font-size:.9rem">Your phone gets the secret stuff (Fast Money prompts &amp; survey, lyric answers, where the wheel lands, the bomb's fuse) plus every TV button.</p>
+        <input type="text" id="pinInput" inputmode="numeric" maxlength="4" class="code-input" placeholder="0000" />
+        <button class="btn btn-gold" id="remoteGo">Log in as host</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="linkish" id="changeRoom">Different room code</button>
+    </section>
+
+    <!-- 3. playing -->
+    <section class="wrap" id="scrGame" hidden>
+      <div class="head">
+        <button class="me" id="meChip" aria-label="Change name or team"><span id="meName"></span></button>
+        <span class="room-tag"><span class="dot" id="netDot"></span><span id="roomTag"></span></span>
+      </div>
+      <div class="scorebar" id="scorebar">
+        <div class="sc santa">Santa <span><b id="scSanta">0</b> <small>/ 5</small></span></div>
+        <div class="sc grinch">Grinch <span><b id="scGrinch">0</b> <small>/ 5</small></span></div>
+      </div>
+      <div class="view" id="view"></div>
+    </section>
+    <div class="toast" id="toast" hidden></div>
+
+    <script>
+    "use strict";
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const teamLabel = (t) => t === "santa" ? "Team Santa" : "Team Grinch";
+    const other = (t) => t === "santa" ? "grinch" : "santa";
+    const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+    const localQS = PartyNet.local ? "&local=1" : "";
+
+    /* ---------------- identity (kept per device) ---------------- */
+    const ME_KEY = "xmaswheel-me-v1";
+    let me = {};
+    try { me = JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch (e) { me = {}; }
+    if (!me.pid) me.pid = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) {} };
+    saveMe();
+
+    let room = PartyNet.cleanCode(new URLSearchParams(location.search).get("room"));
+    // Host login: a private encrypted link to the TV (see PartyCrypto in net.js).
+    let hostKeys = null, hostKey = null, hostAuthed = false, secrets = null, secretsAt = 0, sctr = 0;
+    // Every player phone also has a private link, so the TV can send ONE
+    // phone a secret (Reverse Audio's word goes only to the recorder).
+    // The key pair is kept on this phone so it survives a reload.
+    let playerKeys = null, playerKey = null, mySecret = null, myGuess = "";
+    function getPlayerKeys() {
+      if (!playerKeys) playerKeys = PartyCrypto.genKeys(me.sk).then((kp) => { if (me.sk !== kp.secret) { me.sk = kp.secret; saveMe(); } return kp; });
+      return playerKeys;
+    }
+    function getHostKeys() {
+      if (!hostKeys) hostKeys = PartyCrypto.genKeys();
+      return hostKeys;
+    }
+    let net = null, netState = "connecting", state = null, joined = false, lastStateAt = 0;
+
+    function show(id) {
+      ["#scrJoin", "#scrSetup", "#scrGame"].forEach((s) => { $(s).hidden = s !== id; });
+      window.scrollTo(0, 0);
+    }
+    function toast(msg, ms) {
+      const t = $("#toast"); t.textContent = msg; t.hidden = false;
+      clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms || 2200);
+    }
+    function setUrlRoom(code) {
+      const u = new URL(location.href);
+      if (code) u.searchParams.set("room", code); else u.searchParams.delete("room");
+      history.replaceState(null, "", u);
+    }
+
+    /* ---------------- 1. join with a code ---------------- */
+    $("#hostLink").href = "tv.html" + (PartyNet.local ? "?local=1" : "");
+    $("#codeInput").addEventListener("input", (e) => { e.target.value = PartyNet.cleanCode(e.target.value); });
+    $("#codeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#codeGo").click(); });
+    $("#codeGo").addEventListener("click", () => {
+      const c = PartyNet.cleanCode($("#codeInput").value);
+      if (c.length !== 4) { $("#codeErr").textContent = "Room codes are 4 letters — check the TV."; return; }
+      room = c; setUrlRoom(room); goSetup();
+    });
+
+    /* ---------------- 2. name + team ---------------- */
+    let pickTeam = me.team || null;
+    function renderTeamPick() {
+      $$(".team-btn").forEach((b) => b.classList.toggle("sel", b.dataset.team === pickTeam));
+      const list = (state && state.players) || [];
+      const n = (t) => list.filter((p) => p.team === t && p.pid !== me.pid).length;
+      $("#cntSanta").textContent = state ? `${n("santa")} joined` : "";
+      $("#cntGrinch").textContent = state ? `${n("grinch")} joined` : "";
+    }
+    $$(".team-btn").forEach((b) => b.addEventListener("click", () => { pickTeam = b.dataset.team; renderTeamPick(); }));
+    function goSetup() {
+      joined = false;
+      $("#setupRoom").textContent = room;
+      $("#nameInput").value = me.name || "";
+      $("#setupErr").textContent = "";
+      show("#scrSetup");
+      connectRoom();
+      renderTeamPick();
+    }
+    $("#nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#setupGo").click(); });
+    $("#setupGo").addEventListener("click", () => {
+      const name = $("#nameInput").value.replace(/\s+/g, " ").trim();
+      if (!name) { $("#setupErr").textContent = "Type your name so the TV knows who you are."; return; }
+      if (!pickTeam) { $("#setupErr").textContent = "Pick Team Santa or Team Grinch."; return; }
+      me.name = name.slice(0, 20); me.team = pickTeam; me.role = "player"; me.room = room;
+      saveMe(); enterGame();
+    });
+    $("#remoteToggle").addEventListener("click", () => { $("#remoteBox").hidden = !$("#remoteBox").hidden; });
+    $("#remoteGo").addEventListener("click", () => {
+      const pin = $("#pinInput").value.replace(/\D/g, "");
+      if (pin.length !== 4) { $("#setupErr").textContent = "The host PIN is 4 digits — it's on the TV's join screen."; return; }
+      me.name = ($("#nameInput").value.trim() || "Host").slice(0, 20); me.role = "remote"; me.pin = pin; me.room = room;
+      hostAuthed = false; hostKey = null; secrets = null;
+      if (!me.team) me.team = "santa";
+      saveMe(); enterGame();
+    });
+    $("#changeRoom").addEventListener("click", () => {
+      if (net) { net.send({ t: "bye", pid: me.pid }); net.close(); net = null; }
+      room = ""; setUrlRoom(""); me.room = ""; saveMe(); state = null;
+      $("#codeInput").value = ""; show("#scrJoin");
+    });
+    $("#meChip").addEventListener("click", () => { goSetup(); });
+
+    /* ---------------- 3. connection ---------------- */
+    async function hello() {
+      if (!net || !joined) return;
+      if (me.role === "remote") {
+        if (!(await PartyCrypto.ensure())) { $("#setupErr").textContent = "Host login couldn’t load — check your Wi-Fi, refresh this page and try again."; return; }
+        const kp = await getHostKeys();
+        net.send({ t: "hello", pid: me.pid, name: me.name, role: "remote", pub: kp.pubJwk });
+        return;
+      }
+      let pub;
+      try { if (await PartyCrypto.ensure()) pub = (await getPlayerKeys()).pubJwk; } catch (e) {}
+      net.send({ t: "hello", pid: me.pid, name: me.name, team: me.team, role: me.role, pub });
+    }
+    async function onChallenge(msg) {
+      try {
+        const kp = await getHostKeys();
+        hostKey = await PartyCrypto.derive(kp.privateKey, msg.tvPub);
+        const enc = await PartyCrypto.encrypt(hostKey, { pin: me.pin });
+        net.send({ t: "auth", pid: me.pid, iv: enc.iv, ct: enc.ct });
+      } catch (e) {}
+    }
+    async function onSecrets(msg) {
+      if (!hostKey) return;
+      try { secrets = await PartyCrypto.decrypt(hostKey, msg); secretsAt = Date.now(); render(); } catch (e) {}
+    }
+    async function secureAct(body) {
+      if (!hostKey || !net) return;
+      try {
+        const enc = await PartyCrypto.encrypt(hostKey, Object.assign({ n: ++sctr }, body));
+        net.send({ t: "sact", pid: me.pid, iv: enc.iv, ct: enc.ct });
+      } catch (e) {}
+    }
+    function connectRoom() {
+      if (net && net.room === room) return;
+      if (net) { net.close(); }
+      state = null;
+      const r = room;
+      net = PartyNet.connect(room, onMessage, (s) => {
+        netState = s;
+        const d = $("#netDot"); if (d) d.className = "dot" + (s === "live" ? " live" : s === "offline" ? " offline" : "");
+        if (s === "live") hello();
+        render();
+      }, { expectEveryMs: 12000 }); // the TV heartbeats every 4s
+      net.room = r;
+    }
+    function enterGame() {
+      joined = true;
+      document.body.className = me.role === "remote" ? "" : "team-" + me.team;
+      $("#meName").textContent = (me.role === "remote" ? "🎩 " : me.team === "santa" ? "🎅 " : "💚 ") + me.name;
+      $("#roomTag").textContent = room;
+      show("#scrGame");
+      connectRoom();
+      hello();
+      render();
+      keepAwake();
+    }
+    setInterval(() => { if (net && joined) net.send({ t: "ping", pid: me.pid }); }, 10000);
+    setInterval(() => { if (joined) render(); }, 1000); // waiting hints + host's bomb countdown
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && joined) {
+        hello(); // net.js rebuilds a dead link itself; this re-announces us
+        keepAwake();
+      }
+    });
+
+    /* Keep the screen on while in a room, so phones don't lock mid-game
+       (a locked phone drops off the roster and misses STOP / buzz taps).
+       Uses the Screen Wake Lock API where it exists; older iPhones get the
+       classic fallback of a tiny muted looping video, which has to be
+       started from a tap. */
+    let wakeLock = null, awakeVid = null;
+    async function keepAwake() {
+      if (!joined || document.visibilityState !== "visible") return;
+      if ("wakeLock" in navigator) {
+        if (wakeLock && !wakeLock.released) return;
+        try {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; setTimeout(keepAwake, 1000); });
+          return;
+        } catch (e) { /* not allowed yet (no tap) or not https: fall through */ }
+      }
+      if (!awakeVid) {
+        awakeVid = document.createElement("video");
+        awakeVid.setAttribute("playsinline", ""); awakeVid.setAttribute("muted", "");
+        awakeVid.muted = true; awakeVid.loop = true;
+        awakeVid.src = "vendor/awake.mp4";
+        awakeVid.style.cssText = "position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0";
+        document.body.appendChild(awakeVid);
+      }
+      if (awakeVid.paused) { try { await awakeVid.play(); } catch (e) {} }
+    }
+    // Any tap counts as the user gesture both methods may need.
+    document.addEventListener("pointerdown", () => { if (joined) keepAwake(); }, { passive: true });
+    window.addEventListener("pagehide", () => { if (net && joined) net.send({ t: "bye", pid: me.pid }); });
+
+    function act(a, extra) {
+      if (!net) return;
+      net.send(Object.assign({ t: "act", pid: me.pid, a }, extra || {}));
+    }
+
+    let lastSeq = 0;
+    function onMessage(msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.t === "state") {
+        if (msg.s && msg.s.room && msg.s.room !== room) return;
+        if (msg.seq < lastSeq && msg.seq > 3) { /* older packet — but host may have restarted; accept small seqs */ }
+        lastSeq = msg.seq;
+        const prev = state;
+        state = msg.s; lastStateAt = Date.now();
+        if (joined && me.role === "player" && !state.players.some((p) => p.pid === me.pid)) hello();
+        effects(prev, state);
+        if (!$("#scrSetup").hidden) renderTeamPick();
+        render();
+      } else if (msg.t === "who" && msg.pid === me.pid) {
+        hostAuthed = false; hello();
+      } else if (msg.t === "challenge" && msg.pid === me.pid && me.role === "remote") {
+        onChallenge(msg);
+      } else if (msg.t === "welcome" && msg.pid === me.pid && msg.role === "player" && msg.tvPub) {
+        getPlayerKeys().then((kp) => PartyCrypto.derive(kp.privateKey, msg.tvPub)).then((k) => { playerKey = k; }).catch(() => {});
+      } else if (msg.t === "psec" && msg.pid === me.pid) {
+        if (playerKey) PartyCrypto.decrypt(playerKey, msg).then((sec) => { mySecret = sec; render(); }).catch(() => {});
+      } else if (msg.t === "welcome" && msg.pid === me.pid && msg.role === "remote") {
+        hostAuthed = true; render();
+      } else if (msg.t === "sec" && msg.pid === me.pid) {
+        onSecrets(msg);
+      } else if (msg.t === "denied" && msg.pid === me.pid) {
+        hostAuthed = false; hostKey = null; secrets = null;
+        joined = false; goSetup(); $("#remoteBox").hidden = false;
+        $("#setupErr").textContent = msg.why || "The TV said no.";
+      } else if (msg.t === "closed") {
+        if (joined) toast("The TV started a new room — enter the new code.", 4000);
+        joined = false; state = null; if (net) { net.close(); net = null; }
+        room = ""; setUrlRoom(""); show("#scrJoin");
+      }
+    }
+
+    /* ---------------- local timers driven by state ---------------- */
+    let tRun = null;   // Stop the Timer: { id, t0, stopped, elapsed }
+    let fRun = null;   // 5-second rule:   { id, t0 }
+    let raf = null;
+    function loop() {
+      raf = null;
+      let again = false;
+      const td = $("#tDisp");
+      if (tRun && !tRun.stopped) {
+        const el = (performance.now() - tRun.t0) / 1000;
+        if (td) td.textContent = el < 1 ? el.toFixed(2) : "• • •";
+        again = true;
+      }
+      if (fRun) {
+        const left = 5 - (performance.now() - fRun.t0) / 1000;
+        const ring = $("#fRing"), num = $("#fNum");
+        if (left <= 0) { if (num) num.textContent = "0"; if (ring) ring.style.strokeDashoffset = "534"; buzz(300); fRun = null; }
+        else {
+          if (num) num.textContent = Math.ceil(left);
+          if (ring) ring.style.strokeDashoffset = String(534 * (1 - left / 5));
+          again = true;
+        }
+      }
+      if (again) raf = requestAnimationFrame(loop);
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+    function effects(prev, s) {
+      const g = s.game || {};
+      const pg = prev && prev.screen === s.screen ? prev.game || {} : {};
+      if (s.screen === "timer") {
+        if (g.running && g.turn === me.team && me.role === "player" && (!tRun || tRun.id !== g.runId)) {
+          tRun = { id: g.runId, t0: performance.now(), stopped: false };
+          buzz(80); kick();
+        }
+        if (tRun && !tRun.stopped && (!g.running || g.runId !== tRun.id)) tRun = null;
+      } else tRun = null;
+      if (s.screen === "five" && g.running && (!fRun || fRun.id !== g.runId) && pg.runId !== g.runId) {
+        fRun = { id: g.runId, t0: performance.now() }; kick();
+      }
+      if (s.screen !== "five" || !g.running) fRun = null;
+      if (s.screen === "bomb" && g.blown && !pg.blown) buzz([400, 120, 400]);
+      // Reverse Audio: a new turn or a new word clears this phone's recordings and guess.
+      if (s.screen === "reverse" && (pg.turn !== g.turn || (pg.recorder && pg.recorder.pid) !== (g.recorder && g.recorder.pid) || (pg.has1 && !g.has1) || (pg.guessCount && !g.guessCount))) {
+        if (pg.turn !== g.turn || (pg.has1 && !g.has1)) { rec.b1 = rec.b2 = null; rec.msg = ""; }
+        if (pg.turn !== g.turn || (pg.guessCount && !g.guessCount)) myGuess = "";
+      }
+      if (s.screen === "reverse" && g.recorder && g.recorder.pid === me.pid && !(pg.recorder && pg.recorder.pid === me.pid)) buzz([60, 40, 60]);
+      if (prev && (s.scores.santa > prev.scores.santa || s.scores.grinch > prev.scores.grinch)) buzz([60, 60, 60]);
+    }
+
+    /* ---------------- rendering ---------------- */
+    const pips = (n, of) => { let h = ""; for (let i = 0; i < of; i++) h += `<span class="pip${i < n ? " on" : ""}"></span>`; return h; };
+    function duelBar(s) {
+      const m = s.match;
+      return `<div class="duel"><span class="santa">Santa <span class="pips">${pips(m.wins.santa, m.target)}</span></span>
+        <span class="soft">Best of ${m.format}</span>
+        <span class="grinch"><span class="pips">${pips(m.wins.grinch, m.target)}</span> Grinch</span></div>`;
+    }
+    const statusP = (t, cls) => t ? `<p class="status ${cls || ""}">${esc(t)}</p>` : "";
+
+    function viewFor(s) {
+      const g = s.game || {};
+      const team = me.team;
+      switch (s.screen) {
+        case "home": {
+          let h = "";
+          if (g.banner) h += `<div class="card center"><h2 class="${g.banner.team === "santa" ? "bad" : "ok"}" style="font-size:1.8rem">${esc(g.banner.title)}</h2><p class="soft">${esc(g.banner.detail)}</p></div>`;
+          if (g.spinning) h += `<div class="card center"><span class="spinning-emoji">🎡</span><p class="prompt">Round and round she goes…</p></div>`;
+          else if (g.landed) h += `<div class="card center"><span class="label">The wheel has spoken</span><h2 class="game-name">${esc(g.landed.name)}</h2><p class="soft">${esc(g.landed.desc)}</p></div>`;
+          else h += `<p class="status">${esc(g.result)}</p>`;
+          if (s.lobby) h += `<p class="status">Waiting for the host to start — ${s.players.length} player${s.players.length === 1 ? "" : "s"} in.</p>`;
+          h += `<div class="spacer"></div><button class="mega btn-gold" data-act="spin" ${g.spinning ? "disabled" : ""}>${g.spinning ? "…" : "SPIN"}</button>`;
+          return h;
+        }
+        case "matchup":
+          return `<h2 class="game-name">${esc(s.match.name)}</h2><div class="card"><p class="soft center">${esc(g.summary)}</p></div>
+            <p class="status">The host is setting up the duel — get your challenger ready!</p>`;
+        case "winner":
+        case "night":
+          return `<div class="spacer"></div><span class="label center">${s.screen === "night" ? "Night champions" : "Duel decided"}</span>
+            <h1 class="title ${g.team === "santa" ? "bad" : "ok"}">${esc(g.title)}</h1>
+            <p class="soft center">${esc(g.detail)}</p><p class="center"><span class="pill">${esc(g.note)}</span></p>
+            ${g.team && me.role === "player" ? `<p class="prompt">${g.team === team ? "🎉 That's your team!" : "😤 Next one's yours."}</p>` : ""}<div class="spacer"></div>`;
+        case "fastmoney": {
+          let h = `<h2 class="game-name">Muted Fast Money</h2>
+            <div class="scorebar"><div class="sc santa">Santa <b>${g.totals.santa}</b></div><div class="sc grinch">Grinch <b>${g.totals.grinch}</b></div></div>
+            <p class="center label">${esc(g.progress)}</p>`;
+          if (g.phase === "idle") return h + `<div class="card center"><p class="prompt">Headphones on, music loud…</p><p class="soft">The host will start the survey battle.</p></div>`;
+          if (g.phase === "answering") h += `<div class="card center"><span class="label">Secret prompt</span><p class="prompt">🤫 Watch the host's lips…</p>
+            <p class="soft">The host mouths it — no peeking, no hints from teammates!</p></div>`;
+          else h += `<div class="card center"><span class="label">The prompt was</span><p class="prompt">${esc(g.prompt)}</p></div>`;
+          if (g.phase === "answering") {
+            const locked = g.locks[team];
+            h += `<div class="card" style="display:flex; flex-direction:column; gap:.6rem">
+              <label class="label" for="fmInput">What do you think they said? Your answer:</label>
+              <input type="text" id="fmInput" maxlength="60" autocomplete="off" placeholder="Type your answer" />
+              <button class="btn btn-team" data-act="fmAnswer">${locked ? "Change answer ✓" : "Lock it in"}</button>
+              <p class="status ${locked ? "ok" : ""}">${locked ? "Locked in! The TV shows it when the host reveals the survey." : "Shout it AND type it — the host matches it to the board."}</p></div>`;
+            h += `<p class="status">Santa: ${g.locks.santa ? "✓ locked" : "…"} • Grinch: ${g.locks.grinch ? "✓ locked" : "…"}</p>`;
+          } else if (g.board) {
+            h += `<div class="board">${g.board.map((a, i) => {
+              const s1 = g.picks.santa === i, g1 = g.picks.grinch === i;
+              return `<div class="row ${s1 && g1 ? "hit-both" : s1 ? "hit-santa" : g1 ? "hit-grinch" : ""}"><span class="rk">${i + 1}</span><span class="an">${esc(a.t)}</span><span class="pt">${a.pts}</span></div>`;
+            }).join("")}</div>`;
+            h += statusP(g.status);
+          }
+          return h;
+        }
+        case "timer": {
+          let h = `<h2 class="game-name">Stop the Timer</h2>${duelBar(s)}
+            <div class="center"><span class="label">Target</span><div class="big-time" style="font-size:3rem; color:var(--gold-bright)">${g.target.toFixed(2)}s</div></div>`;
+          const mine = g.attempts[team], theirs = g.attempts[other(team)];
+          const att = (a) => a ? `${a.elapsed.toFixed(2)}s <small class="soft">(${a.diff === 0 ? "dead on!" : `off ${(a.diff / 100).toFixed(2)} ${esc(a.side)}`})</small>` : "—";
+          const cards = `<div class="scorebar"><div class="sc santa" style="flex-direction:column; align-items:flex-start">Santa<span>${att(g.attempts.santa)}</span></div><div class="sc grinch" style="flex-direction:column; align-items:flex-start">Grinch<span>${att(g.attempts.grinch)}</span></div></div>`;
+          if (me.role !== "player") return h + cards + statusP(g.status);
+          if (g.phase === "running" && g.turn === team) {
+            const stopped = tRun && tRun.stopped;
+            return h + `<div class="big-time" id="tDisp">${stopped ? tRun.elapsed.toFixed(2) : "0.00"}</div>
+              <button class="mega btn-gold" data-act="timerStop" ${stopped ? "disabled" : ""}>${stopped ? "Sent!" : "STOP!"}</button>
+              <p class="status">The clock hides after one second — feel the beat!</p>`;
+          }
+          h += cards;
+          if (g.phase === "running") return h + `<div class="card center"><p class="prompt">${teamLabel(g.turn)} is on the clock… 🤫</p></div>`;
+          if (g.phase === "choose" && !s.match.over) h += `<button class="btn btn-team" data-act="timerStart">${teamLabel(team)} starts this round</button>`;
+          if (g.phase === "between" && other(g.turn) === team && !mine) h += `<button class="mega btn-team" data-act="timerNext" style="font-size:2rem">Our turn —<br/>start our clock</button>`;
+          if (g.phase === "judged" && !s.match.over) h += `<button class="btn btn-ghost" data-act="timerNext">Next round →</button>`;
+          return h + statusP(g.status);
+        }
+        case "bomb": {
+          const cls = g.blown ? "blown" : g.danger ? "danger" : g.running ? "tick" : "";
+          return `<h2 class="game-name">Pass the Bomb</h2>${duelBar(s)}
+            <div class="bomb ${cls}">${g.blown ? "BOOM!" : "TICK…"}</div>
+            <div class="card center"><span class="label">Before you pass, shout…</span><p class="prompt">${esc(g.prompt)}</p></div>
+            ${g.running ? `<button class="mega btn-gold" data-act="bombPass" style="font-size:2.4rem">Passed it!</button>` : ""}
+            ${statusP(g.passes)}${statusP(g.status, g.blown ? "bad" : "")}`;
+        }
+        case "five":
+          return `<h2 class="game-name">5-Second Rule</h2>${duelBar(s)}
+            <div class="card center"><p class="prompt">${esc(g.prompt)}</p></div>
+            <div class="ring"><svg width="100%" height="100%" viewBox="0 0 200 200"><circle cx="100" cy="100" r="85" fill="none" stroke="#26503a" stroke-width="14"/>
+              <circle id="fRing" cx="100" cy="100" r="85" fill="none" stroke="#ffd75e" stroke-width="14" stroke-linecap="round" stroke-dasharray="534" stroke-dashoffset="0"/></svg>
+              <div class="num" id="fNum">${g.running ? "" : "5"}</div></div>${statusP(g.status)}`;
+        case "lyric": {
+          const line = esc(g.line).replace("___", g.answer ? `<span class="lyric-answer">${esc(g.answer)}</span>` : `<span class="lyric-blank">?&nbsp;?&nbsp;?</span>`);
+          const b = g.buzz;
+          return `<h2 class="game-name">Finish the Lyric</h2>${duelBar(s)}
+            <div class="card center"><p class="prompt">${line}</p></div>
+            ${b ? `<p class="prompt ${b.team === "santa" ? "bad" : "ok"}">🔔 ${esc(b.name)} buzzed first!</p>` : ""}
+            ${me.role === "player" && !b && !g.answer ? `<button class="mega btn-team" data-act="lyricBuzz">BUZZ!</button>` : ""}
+            ${statusP(g.status, "ok")}`;
+        }
+        case "wrong":
+          return `<h2 class="game-name">Wrong Answers Only</h2>${duelBar(s)}
+            <div class="card center"><p class="prompt">${esc(g.prompt)}</p></div>${statusP(g.status)}
+            <p class="status">Every answer has to be WRONG. Gloriously wrong wins the round.</p>`;
+        case "reverse": {
+          const head = `<h2 class="game-name">Reverse Audio</h2>${duelBar(s)}
+            <p class="center"><span class="pill ${g.turn === "santa" ? "bad" : "ok"}">${teamLabel(g.turn)}'s turn${g.recorder ? ` — 🎤 ${esc(g.recorder.name)}` : ""}</span></p>`;
+          const iRecord = g.recorder && g.recorder.pid === me.pid;
+          const myTurn = team === g.turn;
+          const guessList = (list) => list && list.length ? `<div class="board">${list.map((x) =>
+            `<div class="row ${x.right ? "hit-both" : ""}"><span class="an">${esc(x.name)}: ${esc(x.text)}</span><span class="pt">${x.right ? "✓" : ""}</span></div>`).join("")}</div>` : "";
+          if (g.shown) {
+            return head + `<div class="card center"><span class="label">The word was</span><p class="prompt" style="font-size:2.4rem">${esc(g.word)}</p></div>
+              ${guessList(g.guesses)}${iRecord ? `<button class="btn btn-gold" data-act="tvOrig" ${g.has1 ? "" : "disabled"}>📺 Play the original on TV</button>` : ""}
+              <p class="status">Host taps the round winner — next turn goes to the other team.</p>`;
+          }
+          if (iRecord) {
+            const word = mySecret && mySecret.screen === "reverse" ? mySecret.word : "…";
+            return head + `<div class="card center" style="border-color:var(--gold-bright)"><span class="label">🤫 Your secret word — only you can see it</span>
+                <p class="prompt" style="font-size:2.4rem">${esc(word)}</p>
+                <button class="btn btn-ghost" data-act="revNewWord" style="margin-top:.5rem">Too hard? New word</button></div>
+              <div class="card" style="display:flex; flex-direction:column; gap:.55rem">
+                <span class="label">1 · Say the word</span>
+                <button class="btn btn-red ${rec.on === 1 ? "rec-on" : ""}" data-act="rec1">${rec.on === 1 ? "■ Stop recording" : "● Record the word"}</button>
+                <div class="scorebar"><button class="btn btn-ghost" data-act="playLocal1" ${rec.b1 ? "" : "disabled"}>▶ Backwards here</button>
+                  <button class="btn btn-ghost" data-act="tvRev1" ${g.has1 ? "" : "disabled"}>📺 Backwards on TV</button></div>
+                <span class="label">2 · Copy the backwards sound</span>
+                <button class="btn btn-red ${rec.on === 2 ? "rec-on" : ""}" data-act="rec2" ${rec.b1 || g.has1 ? "" : "disabled"}>${rec.on === 2 ? "■ Stop recording" : "● Record my copy"}</button>
+                <div class="scorebar"><button class="btn btn-ghost" data-act="playLocal2" ${rec.b2 ? "" : "disabled"}>▶ Flip it here</button>
+                  <button class="btn btn-ghost" data-act="tvRev2" ${g.has2 ? "" : "disabled"}>📺 Flip it on TV</button></div>
+                <span class="label">3 · Let the room guess</span>
+                <p class="soft">Play your flipped copy on the TV. ${g.guessCount} guess${g.guessCount === 1 ? "" : "es"} in so far — the host reveals the word.</p>
+              </div>${statusP(rec.msg)}
+              <button class="linkish" data-act="revRelease">Not me — let a teammate record</button>`;
+          }
+          if (!g.recorder) {
+            return head + (myTurn
+              ? `<div class="card center"><p class="prompt">Who's recording for ${teamLabel(team)}?</p><p class="soft">Only the recorder's phone gets the secret word. One team phone? Hand it to your challenger first.</p></div>
+                 <button class="mega btn-team" data-act="revClaim" style="font-size:2rem">🎤 I'm recording<br/>this round</button>`
+              : `<div class="card center"><span class="spinning-emoji">🎤</span><p class="prompt">Waiting for ${teamLabel(g.turn)} to pick a recorder…</p><p class="soft">Then listen to the TV and guess the word!</p></div>`);
+          }
+          return head + `<div class="card center"><p class="prompt">🎧 ${esc(g.recorder.name)} is recording${myTurn ? " — no helping!" : ""}</p>
+              <p class="soft">Listen to the TV and guess the word. Shout it — and type it here.</p></div>
+            <div class="card" style="display:flex; flex-direction:column; gap:.6rem">
+              <label class="label" for="revGuessInput">Your guess</label>
+              <input type="text" id="revGuessInput" maxlength="40" autocomplete="off" placeholder="What's the word?" />
+              <button class="btn btn-team" data-act="revGuess">${myGuess ? "Change my guess" : "Send guess"}</button>
+              ${myGuess ? `<p class="status ok">Your guess: “${esc(myGuess)}” ✓</p>` : ""}
+            </div><p class="status">${g.guessCount} guess${g.guessCount === 1 ? "" : "es"} in — the host reveals the word.</p>`;
+        }
+        default:
+          return `<p class="status">Hang tight…</p>`;
+      }
+    }
+
+    function secretCard(s) {
+      const sec = secrets && secrets.screen === s.screen ? secrets : null;
+      if (!sec) return "";
+      const box = (label, body) => `<div class="card center" style="border-color:var(--gold-bright)"><span class="label">🤫 ${label}</span>${body}</div>`;
+      if (sec.fm) {
+        const f = sec.fm;
+        const typed = (t) => f.typed[t] ? `“${esc(f.typed[t].text)}” <small class="soft">(${esc(f.typed[t].name)})</small>` : `<span class="soft">nothing typed yet</span>`;
+        return box(f.phase === "answering" ? "Secret prompt — mouth it, don't show it" : "Host card",
+          `<p class="prompt" style="font-size:${f.phase === "answering" ? "2rem" : "1.3rem"}">${f.tiebreak ? "Tiebreaker: " : ""}${esc(f.prompt)}</p>
+          ${f.phase === "answering" ? `<p class="soft">Hold your phone so the muted players can't see the screen.</p>` : ""}
+          <div class="board" style="margin-top:.6rem; text-align:left">${f.answers.map((a, i) =>
+            `<div class="row"><span class="rk">${i + 1}</span><span class="an">${esc(a.t)}</span><span class="pt">${a.pts}</span></div>`).join("")}</div>
+          <p style="margin-top:.6rem; text-align:left"><b class="bad">Santa typed:</b> ${typed("santa")}<br/><b class="ok">Grinch typed:</b> ${typed("grinch")}</p>`);
+      }
+      if (sec.lyric) return box(sec.lyric.shown ? "Answer (revealed)" : "Lyric answer — only you can see this",
+        `<p class="prompt">${esc(sec.lyric.line).replace("___", `<span class="lyric-answer">${esc(sec.lyric.answer)}</span>`)}</p>`);
+      if (sec.rev) {
+        const r = sec.rev;
+        return box(r.shown ? "Revealed" : "Secret word — only you and the recorder see it",
+          `<p class="prompt" style="font-size:2.2rem">${esc(r.word)}</p>
+          <p class="soft">${teamLabel(r.turn)}'s turn — ${r.recorder ? "🎤 " + esc(r.recorder) + " is recording" : "nobody has grabbed the word yet"}</p>
+          ${r.guesses.length ? `<div class="board" style="margin-top:.5rem; text-align:left">${r.guesses.map((x) =>
+            `<div class="row ${x.right ? "hit-both" : ""}"><span class="an"><b class="${x.team === "santa" ? "bad" : "ok"}">${esc(x.name)}</b>: ${esc(x.text)}</span><span class="pt">${x.right ? "✓" : ""}</span></div>`).join("")}</div>`
+            : `<p class="soft">No typed guesses yet.</p>`}`);
+      }
+      if (sec.wheel) return box("Wheel's going to land on…", `<p class="prompt" style="font-size:2rem">${esc(sec.wheel)}</p>`);
+      if (sec.bomb) {
+        const left = Math.max(0, sec.bomb.fuseLeftMs - (Date.now() - secretsAt));
+        return box("Bomb fuse", `<p class="big-time" style="font-size:3.4rem">${Math.ceil(left / 1000)}s</p><p class="soft">until it blows — keep a straight face!</p>`);
+      }
+      return "";
+    }
+    function viewRemote(s) {
+      if (!hostAuthed) return `<div class="spacer"></div><div class="card center"><span class="spinning-emoji">🔐</span><p class="prompt">Checking your host PIN…</p>
+        <p class="soft">Setting up a private link to the TV.</p></div><div class="spacer"></div>`;
+      const names = { home: "The Wheel", matchup: "Duel setup", winner: "Duel decided", night: "Night champions", fastmoney: "Muted Fast Money",
+        reverse: "Reverse Audio", timer: "Stop the Timer", bomb: "Pass the Bomb", five: "5-Second Rule", lyric: "Finish the Lyric", wrong: "Wrong Answers Only" };
+      const g = s.game || {};
+      const st = g.status || g.result || g.summary || g.detail || "";
+      let h = `<div class="card center"><span class="label">🎩 Host • TV is showing</span><h2 class="game-name">${s.lobby ? "Join screen" : esc(names[s.screen] || s.screen)}</h2>
+        ${g.prompt ? `<p class="prompt" style="font-size:1.2rem">${esc(g.prompt)}</p>` : ""}${st ? `<p class="soft">${esc(st)}</p>` : ""}</div>`;
+      h += secretCard(s);
+      if (s.screen === "fastmoney" && g.phase === "answering") h += `<p class="status">Phones: Santa ${g.locks.santa ? "✓" : "…"} • Grinch ${g.locks.grinch ? "✓" : "…"}</p>`;
+      const btns = s.buttons || [];
+      const btn = (b, extra) => {
+        const cls = b.tone === "red" ? "btn-red" : b.tone === "green" ? "btn-green" : b.tone === "gold" ? "btn-gold" : "btn-ghost";
+        return `<button class="btn ${cls} ${extra || ""}" data-click="${esc(b.id)}" ${b.disabled ? "disabled" : ""}>${esc(b.label)}</button>`;
+      };
+      // 1. team row: Santa always left, Grinch always right
+      const team = btns.filter((b) => b.group === "team");
+      const santa = team.filter((b) => b.side === "santa"), grinch = team.filter((b) => b.side === "grinch");
+      if (team.length) {
+        h += `<div class="host-team">`;
+        for (let i = 0; i < Math.max(santa.length, grinch.length); i++) {
+          h += santa[i] ? btn(Object.assign({}, santa[i], { tone: "red" }), "host-team-btn") : "<span></span>";
+          h += grinch[i] ? btn(Object.assign({}, grinch[i], { tone: "green" }), "host-team-btn") : "<span></span>";
+        }
+        h += `</div>`;
+      }
+      // Undo sits under the team row (so it never shifts the win buttons).
+      if (s.undo) h += `<button class="btn host-undo" data-click="__undo">↶ Undo: ${esc(s.undo)}</button>`;
+      // 2. the game's own actions, full width
+      const main = btns.filter((b) => b.group === "main");
+      if (s.screen === "fastmoney" && /^scoring-/.test(g.phase || "")) {
+        const t = g.phase === "scoring-santa" ? "santa" : "grinch";
+        h += `<h2 class="game-name ${t === "santa" ? "bad" : "ok"}" style="font-size:1.7rem">Scoring ${t === "santa" ? "Santa's" : "Grinch's"} answer</h2>`;
+      }
+      if (main.length) h += `<div class="host-main">${main.map((b) => btn(b)).join("")}</div>`;
+      // 3. score fixes (wheel screen)
+      const score = btns.filter((b) => b.group === "score");
+      if (score.length) {
+        const cell = (t) => `<div class="host-score ${t}"><span>${t === "santa" ? "Santa" : "Grinch"} <b>${s.scores[t]}</b></span>
+          ${score.filter((b) => b.side === t).map((b) => btn(Object.assign({}, b, { tone: "plain" }), "host-adj")).join("")}</div>`;
+        h += `<div class="host-scores">${cell("santa")}${cell("grinch")}</div>`;
+      }
+      // 4. small utility row
+      const util = btns.filter((b) => b.group === "util");
+      h += `<div class="host-util">${util.map((b) => btn(Object.assign({}, b, { tone: "plain" }), "host-small")).join("")}
+        <button class="btn btn-ghost host-small" data-click="__lobby">${s.lobby ? "Close join screen" : "Join screen"}</button></div>`;
+      return h;
+    }
+
+    let lastHtml = "";
+    function render() {
+      if (!joined) return;
+      const s = state;
+      $("#netDot").className = "dot" + (netState === "live" ? " live" : netState === "offline" ? " offline" : "");
+      let html;
+      if (!s || Date.now() - lastStateAt > 15000) {
+        html = `<div class="spacer"></div><div class="card center"><span class="spinning-emoji">🎄</span>
+          <p class="prompt">${netState === "live" ? "Waiting for the TV…" : "Connecting…"}</p>
+          <p class="soft">Make sure the TV has the party wheel open with room code <b>${esc(room)}</b>.</p></div><div class="spacer"></div>`;
+      } else {
+        $("#scSanta").textContent = s.scores.santa; $("#scGrinch").textContent = s.scores.grinch;
+        html = me.role === "remote" ? viewRemote(s) : viewFor(s);
+      }
+      if (html === lastHtml) return;
+      // keep half-typed answers through re-renders
+      const keep = {}; let focusId = null;
+      $$("#view input[id]").forEach((i) => { keep[i.id] = i.value; if (document.activeElement === i) focusId = i.id; });
+      $("#view").innerHTML = html;
+      lastHtml = html;
+      Object.keys(keep).forEach((id) => { const ni = document.getElementById(id); if (ni) ni.value = keep[id]; });
+      if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus();
+      const fi = $("#fmInput"); if (fi) fi.addEventListener("keydown", (e) => { if (e.key === "Enter") doAct("fmAnswer"); });
+      const gi = $("#revGuessInput"); if (gi) gi.addEventListener("keydown", (e) => { if (e.key === "Enter") doAct("revGuess"); });
+      kick();
+    }
+
+    /* ---------------- reverse audio (recording happens on the phone) ---------------- */
+    const rec = { on: 0, b1: null, b2: null, msg: "", mr: null, stream: null, timer: null, word: "" };
+    let actx = null;
+    const getCtx = () => { if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (A) actx = new A(); } if (actx && actx.state === "suspended") actx.resume(); return actx; };
+    async function playLocal(blob, reversed) {
+      if (!blob) return;
+      try {
+        const ctx = getCtx();
+        const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+        let out = buf;
+        if (reversed) {
+          out = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+          for (let c = 0; c < buf.numberOfChannels; c++) { const a = buf.getChannelData(c), b = out.getChannelData(c); for (let i = 0, j = a.length - 1; i < a.length; i++, j--) b[i] = a[j]; }
+        }
+        const src = ctx.createBufferSource(); src.buffer = out; src.connect(ctx.destination); src.start();
+      } catch (e) { rec.msg = "Couldn't play that back here — try the TV button."; render(); }
+    }
+    function blobToB64(blob) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(blob); });
+    }
+    async function toggleRec(which) {
+      if (rec.mr && rec.mr.state === "recording") { rec.mr.stop(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        rec.msg = "This phone's browser can't record — try Safari or Chrome."; render(); return;
+      }
+      try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { rec.msg = "Microphone blocked — allow mic access for this page and try again."; render(); return; }
+      getCtx();
+      const chunks = [];
+      let opts = {};
+      try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) opts = { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 48000 }; } catch (e) {}
+      rec.mr = new MediaRecorder(rec.stream, opts);
+      rec.mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.mr.onstop = async () => {
+        clearTimeout(rec.timer);
+        rec.stream && rec.stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: rec.mr.mimeType || "audio/webm" });
+        if (which === 1) { rec.b1 = blob; rec.b2 = null; } else rec.b2 = blob;
+        rec.on = 0;
+        rec.msg = which === 1 ? "Got it! Hear it backwards, then copy that sound." : "Copy recorded! Flip it — can the room guess the word?";
+        render();
+        try {
+          const b64 = await blobToB64(blob);
+          if (b64.length > 190000) { rec.msg += " (Too long to send to the TV — keep it under ~5 seconds.)"; render(); return; }
+          act("revClip", { which, b64, mime: blob.type });
+        } catch (e) {}
+      };
+      rec.mr.start();
+      rec.on = which;
+      rec.msg = which === 1 ? "Recording… say the word clearly!" : "Recording… make that backwards noise!";
+      rec.timer = setTimeout(() => { if (rec.mr && rec.mr.state === "recording") rec.mr.stop(); }, 6000);
+      render();
+    }
+
+    /* ---------------- actions ---------------- */
+    function doAct(a) {
+      const g = (state && state.game) || {};
+      switch (a) {
+        case "spin": act("spin"); buzz(30); break;
+        case "timerStart": act("timerStart"); break;
+        case "timerNext": act("timerNext"); break;
+        case "timerStop":
+          if (tRun && !tRun.stopped) {
+            tRun.elapsed = (performance.now() - tRun.t0) / 1000;
+            tRun.stopped = true;
+            act("timerStop", { elapsed: Math.round(tRun.elapsed * 1000) / 1000, runId: tRun.id });
+            buzz(120); lastHtml = ""; render();
+            const td = $("#tDisp"); if (td) td.textContent = tRun.elapsed.toFixed(2);
+          }
+          break;
+        case "fmAnswer": {
+          const v = ($("#fmInput") || {}).value || "";
+          if (!v.trim()) { toast("Type an answer first"); return; }
+          act("fmAnswer", { text: v.trim() }); buzz(40); toast("Answer locked in ✓");
+          break;
+        }
+        case "bombPass": act("bombPass"); buzz(40); break;
+        case "lyricBuzz": act("lyricBuzz"); buzz(150); break;
+        case "revNewWord": rec.b1 = rec.b2 = null; rec.msg = ""; act("revNewWord"); break;
+        case "revClaim": act("revClaim"); buzz(40); break;
+        case "revRelease": act("revRelease"); break;
+        case "revGuess": {
+          const v = (($("#revGuessInput") || {}).value || "").trim();
+          if (!v) { toast("Type a guess first"); return; }
+          myGuess = v.slice(0, 40); act("revGuess", { text: myGuess }); buzz(40); toast("Guess sent ✓");
+          const gi = $("#revGuessInput"); if (gi) gi.value = "";
+          lastHtml = ""; render();
+          break;
+        }
+        case "rec1": toggleRec(1); break;
+        case "rec2": toggleRec(2); break;
+        case "playLocal1": playLocal(rec.b1, true); break;
+        case "playLocal2": playLocal(rec.b2, true); break;
+        case "tvRev1": act("revPlay", { which: "rev1" }); break;
+        case "tvRev2": act("revPlay", { which: "rev2" }); break;
+        case "tvOrig": act("revPlay", { which: "orig" }); break;
+      }
+    }
+    // pointerdown for the time-critical buttons, click for everything else
+    $("#view").addEventListener("pointerdown", (e) => {
+      const b = e.target.closest("[data-act]");
+      if (b && !b.disabled && (b.dataset.act === "timerStop" || b.dataset.act === "lyricBuzz" || b.dataset.act === "bombPass")) {
+        e.preventDefault(); doAct(b.dataset.act); b.dataset.fired = "1";
+      }
+    });
+    $("#view").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act], [data-click]");
+      if (!b || b.disabled) return;
+      if (b.dataset.fired) { delete b.dataset.fired; return; }
+      if (b.dataset.click) { secureAct({ a: "click", id: b.dataset.click }); buzz(20); return; }
+      doAct(b.dataset.act);
+    });
+
+    /* ---------------- boot ---------------- */
+    if (room.length === 4) {
+      if (me.room === room && me.name && me.team && (me.role !== "remote" || me.pin)) { connectRoom(); enterGame(); }
+      else goSetup();
+    } else {
+      show("#scrJoin");
+    }
+    </script>
+  </body>
+</html>
